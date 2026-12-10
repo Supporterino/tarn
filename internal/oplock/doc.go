@@ -5,5 +5,6 @@
 //   - bin/democratic-csi (operationLock)
 //   - src/utils/general.js (lockKeysFromRequest)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: keys, Locker and the memory backend implemented (request 02); the kubernetes backend
+// lands with request 27.
 package oplock
