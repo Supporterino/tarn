@@ -161,6 +161,10 @@ func TestScenarioMissingPathsAndTypedGetters(t *testing.T) {
 	})
 }
 
+type zfsSection struct {
+	DatasetParentName string `json:"datasetParentName"`
+}
+
 func TestScenarioTypedSectionDecoding(t *testing.T) {
 	t.Run("Decode a section", func(t *testing.T) {
 		cfg := loadString(t, "zfs: {datasetParentName: tank/k8s, other: 1}\n", nil)
