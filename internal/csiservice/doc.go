@@ -2,7 +2,8 @@
 // driver.Driver, keeping protocol plumbing out of the drivers.
 //
 // Ported from democratic-csi (reference/democratic-csi):
-//   - bin/democratic-csi (service registration)
+//   - bin/democratic-csi (getServer: service registration)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: implemented. The adapters forward exactly upstream's 3 Identity, 13 Controller and 8 Node
+// RPCs; everything else stays Unimplemented.
 package csiservice
