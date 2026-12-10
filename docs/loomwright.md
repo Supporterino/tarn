@@ -38,14 +38,26 @@ Then tune the generated config in one follow-up commit:
   "scripts": {},
   // ...
 },
-// a port is review-heavy: re-review every touched package after a fix round
-"workflow": { "refine": true, "clarifyRounds": 2, "reviewRounds": 2, /* ... */ }
+"workflow": { "refine": true, "clarifyRounds": 5, "reviewRounds": 10, "rewords": true, /* ... */ }
 ```
+
+The settings this repository runs with, and why:
+
+| Key | Value | Why |
+| --- | --- | --- |
+| `gates.scripts` | `{}` | Go profile gates, scoped per task (see below) |
+| `workflow.clarifyRounds` | `5` | porting raises many "what does upstream do here" questions |
+| `workflow.reviewRounds` | `10` (the maximum) | keep re-reviewing after each fix round until a pass is clean |
+| `workflow.rewords` | `true` | the architect may apply spec findings while a change runs |
+| `artifacts.mode` | `git` | reports, approvals and token usage are committed under `factory-records/` (public in this repo) |
+| `security.sandbox` | `off` | agent shells and gates run without the macOS sandbox; the shell parser, plugin, audit and git guards still apply |
+| `runtime.turnTimeoutMinutes` | `180` | long agent turns on large upstream files |
+| `parallel.maxAgents` / `maxGateProcesses` | `6` / `3` | more parallel tasks and gate runs |
 
 ```bash
 git rm opencode.json   # init copied its instructions into factory.config.jsonc and .opencode/opencode.jsonc
 git commit -am "chore(factory): use profile gates, two review rounds"
-loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, all models available
+loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, all models available, records: git
 git push               # Loomwright never pushes
 ```
 
@@ -53,9 +65,6 @@ git push               # Loomwright never pushes
 `go vet ./...`, `go test -race ./...` (per task it scopes them to the changed packages). A model
 reported as "not available to opencode" means the provider credentials are missing: export
 `ANTHROPIC_API_KEY` or run `opencode auth login`.
-
-Leave `artifacts.mode` at `local` unless you want reports, approvals and token usage committed
-under `factory-records/` in this public repository.
 
 **Gates and the Taskfile.** Loomwright runs a repo task instead of its profile command when
 `Taskfile.yml` has a task named after a gate (`gates.scripts` defaults:
