@@ -126,8 +126,11 @@ func mapError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if s, ok := status.FromError(err); ok {
-		return s.Err()
+	// errors.As, not status.FromError: for a wrapped status error FromError would put the
+	// wrapper's text ("rpc error: code = ...") in the message; upstream's code and message stay as is.
+	var se interface{ GRPCStatus() *status.Status }
+	if errors.As(err, &se) {
+		return se.GRPCStatus().Err()
 	}
 	return status.Error(codes.Internal, err.Error())
 }

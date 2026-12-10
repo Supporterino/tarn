@@ -650,6 +650,7 @@ func TestPipelineErrors(t *testing.T) {
 		{"plain error", errors.New("boom"), codes.Internal, "boom", "boom"},
 		{"wrapped plain error", fmt.Errorf("zfs list: %w", errors.New("exit 1")), codes.Internal, "zfs list: exit 1", "zfs list: exit 1"},
 		{"status error passes", status.Error(codes.NotFound, "volume v1 not found"), codes.NotFound, "volume v1 not found", "volume v1 not found"},
+		{"wrapped status error passes", fmt.Errorf("delete: %w", status.Error(codes.NotFound, "volume v1 not found")), codes.NotFound, "volume v1 not found", "volume v1 not found"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
