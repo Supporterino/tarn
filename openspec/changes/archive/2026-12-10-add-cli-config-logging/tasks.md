@@ -1,22 +1,22 @@
 ## 1. tarn
 
-- [ ] 1.1 internal/logging: upstream levels, JSON/text handlers, product=tarn
+- [x] 1.1 internal/logging: upstream levels, JSON/text handlers, product=tarn
   - repo: tarn
   - deps: none
   - touches: internal/logging/**
-- [ ] 1.2 internal/config: Load, expandenv + JSON coercion, Get helpers, Decode, accessors, golden and corpus tests
+- [x] 1.2 internal/config: Load, expandenv + JSON coercion, Get helpers, Decode, accessors, golden and corpus tests
   - repo: tarn
   - deps: none
   - touches: internal/config/**, go.mod, go.sum
-- [ ] 1.3 internal/cli: cobra flags, env binding and precedence, csi-mode forms, validation, CSI_VERSION, sandbox path, TARN_LOG_FORMAT, help/version, IgnoredNodeEnv
+- [x] 1.3 internal/cli: cobra flags, env binding and precedence, csi-mode forms, validation, CSI_VERSION, sandbox path, TARN_LOG_FORMAT, help/version, IgnoredNodeEnv
   - repo: tarn
   - deps: 1.2
   - touches: internal/cli/**, go.mod, go.sum
-- [ ] 1.4 cmd/tarn: wire parse, logger, Node env debug lines, config load, start-up line, not-implemented exit
+- [x] 1.4 cmd/tarn: wire parse, logger, Node env debug lines, config load, start-up line, not-implemented exit
   - repo: tarn
   - deps: 1.1, 1.2, 1.3
   - touches: cmd/tarn/**
-- [ ] 1.5 Change file, roadmap row 01 done, TARN_LOG_FORMAT and JSON field names in compatibility §8
+- [x] 1.5 Change file, roadmap row 01 done, TARN_LOG_FORMAT and JSON field names in compatibility §8
   - repo: tarn
   - deps: 1.4
   - touches: .changes/unreleased/Added-*.yaml, docs/roadmap.md, docs/compatibility.md
