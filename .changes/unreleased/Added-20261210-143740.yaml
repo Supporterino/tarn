@@ -1,0 +1,3 @@
+kind: Added
+body: "Tarn now serves the CSI Identity service over gRPC on the configured TCP address and unix socket, with democratic-csi's request logging, operation locks and shutdown behaviour."
+time: 2026-12-10T14:37:40.000000+01:00
