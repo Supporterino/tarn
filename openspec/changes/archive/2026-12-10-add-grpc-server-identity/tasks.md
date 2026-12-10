@@ -1,38 +1,38 @@
 ## 1. tarn
 
-- [ ] 1.1 internal/oplock: KeysFor, Locker, memory backend, New(Backend), ErrLocked, AbortedError, tests
+- [x] 1.1 internal/oplock: KeysFor, Locker, memory backend, New(Backend), ErrLocked, AbortedError, tests
   - repo: tarn
   - deps: none
   - touches: internal/oplock/**, go.mod, go.sum
-- [ ] 1.2 internal/logging: Redact (protosanitizer + top-level secret rule), tests
+- [x] 1.2 internal/logging: Redact (protosanitizer + top-level secret rule), tests
   - repo: tarn
   - deps: 1.1
   - touches: internal/logging/**, go.mod, go.sum
-- [ ] 1.3 internal/driver: Driver interface, Deps, New over the 34 names, Names, UpstreamClass, tests
+- [x] 1.3 internal/driver: Driver interface, Deps, New over the 34 names, Names, UpstreamClass, tests
   - repo: tarn
   - deps: 1.1
   - touches: internal/driver/*.go
-- [ ] 1.4 internal/driver/base: minimal Identity (GetPluginInfo, GetPluginCapabilities from config, Probe), tests
+- [x] 1.4 internal/driver/base: minimal Identity (GetPluginInfo, GetPluginCapabilities from config, Probe), tests
   - repo: tarn
   - deps: 1.2
   - touches: internal/driver/base/**
-- [ ] 1.5 internal/csiservice: Identity/Controller/Node adapters forwarding upstream's RPC set, Register by mode, tests
+- [x] 1.5 internal/csiservice: Identity/Controller/Node adapters forwarding upstream's RPC set, Register by mode, tests
   - repo: tarn
   - deps: 1.3
   - touches: internal/csiservice/**
-- [ ] 1.6 internal/server: listeners, socket handling, interceptor chain, Run with graceful shutdown, ShutdownSignals, tests with goleak
+- [x] 1.6 internal/server: listeners, socket handling, interceptor chain, Run with graceful shutdown, ShutdownSignals, tests with goleak
   - repo: tarn
   - deps: 1.1, 1.2, 1.5
   - touches: internal/server/**, go.mod, go.sum
-- [ ] 1.7 test/sanity: Run harness and Identity-only csi-sanity test
+- [x] 1.7 test/sanity: Run harness and Identity-only csi-sanity test
   - repo: tarn
   - deps: 1.4, 1.6
   - touches: test/sanity/**, go.mod, go.sum, docs/decisions/0018-*.md, docs/decisions/README.md, docs/toolchain.md
-- [ ] 1.8 cmd/tarn: driver initialisation, Locker, serve until signal, injectable runWith, updated tests
+- [x] 1.8 cmd/tarn: driver initialisation, Locker, serve until signal, injectable runWith, updated tests
   - repo: tarn
   - deps: 1.3, 1.4, 1.6
   - touches: cmd/tarn/**
-- [ ] 1.9 Change file and roadmap row 02 done
+- [x] 1.9 Change file and roadmap row 02 done
   - repo: tarn
   - deps: 1.7, 1.8
   - touches: .changes/unreleased/Added-*.yaml, docs/roadmap.md
