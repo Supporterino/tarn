@@ -15,3 +15,8 @@ coverage.out
 .vscode/
 *.swp
 .DS_Store
+
+# ai-factory:start (managed)
+.factory/
+graphify-out/
+# ai-factory:end

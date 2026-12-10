@@ -1,0 +1,28 @@
+# Managed by Loomwright. Change factory.config.jsonc and run `loomwright update` instead of editing.
+schema: spec-driven
+context: |
+  Workspace layout: single. Code repos (task `repo` values):
+  - tarn (.): go
+
+  Contracts: none configured.
+
+  Active language standards (full text in .opencode/standards/):
+  Go:
+  - Follow the repo's existing layout, module structure and conventions; these defaults apply only where the repo has none.
+  - Code is `gofmt`-clean and passes `go vet`, the repo's linter and `go test -race`: no data races, no leaked goroutines.
+  - Names are short MixedCaps with uniform initialisms (`userID`, `ServeHTTP`); package names are lowercase single words, never repeated in identifiers.
+  - Check every error; wrap with `%w` only when callers may inspect the cause; test with `errors.Is`/`errors.As`; error strings lowercase, unpunctuated.
+  - `context.Context` is the first parameter, named `ctx`, never stored in a struct; every goroutine has a known exit.
+  - Define small interfaces where they are consumed; return concrete types; make the zero value useful.
+  - Tests use the standard `testing` package, table-driven where cases share logic; failure messages name the function, input, got, then want.
+rules:
+  proposal:
+    - Name the affected repos and contracts under Impact.
+  specs:
+    - Every requirement has at least one scenario with WHEN/THEN lines.
+    - Scenarios are concrete and testable; every scenario will get a test.
+  tasks:
+    - "Every task is `- [ ] N.M title` followed by `  - repo: <name>`, `  - deps: <ids or none>`, `  - touches: <globs>`."
+    - Each task names exactly one repo from the workspace list.
+    - Contract changes are separate tasks that come first; consumer tasks depend on them.
+    - Never write `[ ]` anywhere except on a task line.
