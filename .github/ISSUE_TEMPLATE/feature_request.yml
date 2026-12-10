@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Until v1.0.0 the focus is parity with democratic-csi. New features are welcome as ideas
+        Until 1.0.0 the focus is parity with democratic-csi. New features are welcome as ideas
         and land as opt-in additions (ADR 0015).
   - type: textarea
     id: problem

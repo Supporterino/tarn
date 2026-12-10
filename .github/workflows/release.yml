@@ -1,0 +1,72 @@
+# Release process (ADR 0017, docs/releasing.md):
+#   push to main          → open/update the release PR "chore(release): <version>" from .changes/unreleased
+#   release PR merged     → tag <version> (no "v"), create the GitHub release (request 25 adds the build job)
+#   manual run + version  → force a version, e.g. 0.4.0-rc.1 or 1.0.0
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Force this version (e.g. 0.4.0-rc.1 or 1.0.0); empty = from the change files"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CHANGIE_VERSION: v1.27.0
+
+jobs:
+  release-pr:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: install changie
+        run: go install "github.com/miniscruff/changie@${CHANGIE_VERSION}"
+      - name: next version
+        id: next
+        env:
+          FORCE: ${{ inputs.version }}
+        run: echo "version=$(hack/release/next-version.sh)" >> "$GITHUB_OUTPUT"
+      - name: open or update the release PR
+        if: ${{ steps.next.outputs.version != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: hack/release/release-pr.sh "${{ steps.next.outputs.version }}"
+
+  tag:
+    if: "${{ startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: tag and create the GitHub release
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          hack/release/tag.sh >> "$GITHUB_OUTPUT"
+
+  # build: added by request 25 (needs: tag) — goreleaser, images, SBOM, signatures.

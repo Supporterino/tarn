@@ -11,4 +11,4 @@
 
 - [ ] `task check` passes
 - [ ] Tests use fakes, transcripts or golden files (no real tools, root or network)
-- [ ] `CHANGELOG.md` updated if users notice the change
+- [ ] A change file in `.changes/unreleased/` (`task changelog:new`), or the `skip-changelog` label

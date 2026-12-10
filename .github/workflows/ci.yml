@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -31,3 +32,17 @@ jobs:
         run: task test
       - name: build
         run: task build build:cross
+
+  changelog:
+    # Every user-visible change adds a change file (docs/releasing.md); skip-changelog opts out.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: change file
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: hack/release/check-fragment.sh "origin/${{ github.base_ref }}"
