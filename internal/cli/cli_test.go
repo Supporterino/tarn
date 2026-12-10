@@ -53,28 +53,32 @@ func parse(t *testing.T, argv0 string, args []string, e map[string]string) (*Opt
 }
 
 func TestParseUpstreamFlagsAndDefaults(t *testing.T) {
-	// Minimal valid command line and flag defaults.
-	o, _, err := parse(t, "tarn", mvc(), nil)
-	if err != nil {
-		t.Fatalf("Parse(mvc) error = %v", err)
-	}
-	if diff := cmp.Diff(wantMVC(), o, semverCmp); diff != "" {
-		t.Errorf("Parse(mvc) mismatch (-want +got):\n%s", diff)
+	// The minimal valid command line also pins the flag defaults.
+	for _, name := range []string{"Minimal valid command line", "Defaults applied"} {
+		t.Run(name, func(t *testing.T) {
+			o, _, err := parse(t, "tarn", mvc(), nil)
+			if err != nil {
+				t.Fatalf("Parse(mvc) error = %v", err)
+			}
+			if diff := cmp.Diff(wantMVC(), o, semverCmp); diff != "" {
+				t.Errorf("Parse(mvc) mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 
-	t.Run("non-numeric port", func(t *testing.T) {
+	t.Run("Non-numeric port", func(t *testing.T) {
 		_, _, err := parse(t, "tarn", mvc("--server-port=abc"), nil)
 		if err == nil || !strings.Contains(err.Error(), "server-port") || !strings.Contains(err.Error(), "abc") {
 			t.Errorf("Parse(--server-port=abc) error = %v, want it to name server-port and abc", err)
 		}
 	})
-	t.Run("non-numeric env port", func(t *testing.T) {
+	t.Run("Non-numeric port from environment", func(t *testing.T) {
 		_, _, err := parse(t, "tarn", mvc(), map[string]string{"TARN_SERVER_PORT": "abc"})
 		if err == nil || !strings.Contains(err.Error(), "server-port") || !strings.Contains(err.Error(), "abc") {
 			t.Errorf("Parse(TARN_SERVER_PORT=abc) error = %v, want it to name server-port and abc", err)
 		}
 	})
-	t.Run("nil args", func(t *testing.T) {
+	t.Run("Missing driver-config-file with nil args", func(t *testing.T) {
 		_, _, err := parse(t, "tarn", nil, nil)
 		if err == nil || err.Error() != "driver-config-file is required" {
 			t.Errorf("Parse(nil) error = %v, want driver-config-file is required", err)
@@ -83,13 +87,15 @@ func TestParseUpstreamFlagsAndDefaults(t *testing.T) {
 }
 
 func TestParseNonStrict(t *testing.T) {
-	o, _, err := parse(t, "tarn", mvc("--some-future-flag=1", "extra"), nil)
-	if err != nil {
-		t.Fatalf("Parse error = %v", err)
-	}
-	if diff := cmp.Diff(wantMVC(), o, semverCmp); diff != "" {
-		t.Errorf("Parse mismatch (-want +got):\n%s", diff)
-	}
+	t.Run("Unknown flags and positional arguments are ignored", func(t *testing.T) {
+		o, _, err := parse(t, "tarn", mvc("--some-future-flag=1", "extra"), nil)
+		if err != nil {
+			t.Fatalf("Parse error = %v", err)
+		}
+		if diff := cmp.Diff(wantMVC(), o, semverCmp); diff != "" {
+			t.Errorf("Parse mismatch (-want +got):\n%s", diff)
+		}
+	})
 }
 
 func TestParseEnvPrecedence(t *testing.T) {
@@ -100,10 +106,10 @@ func TestParseEnvPrecedence(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{"flag wins", append([]string{"--csi-name=a"}, noName...), map[string]string{"TARN_CSI_NAME": "b", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "a"},
-		{"tarn wins over democratic-csi", noName, map[string]string{"TARN_CSI_NAME": "b", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "b"},
-		{"democratic-csi fallback", noName, map[string]string{"DEMOCRATIC_CSI_CSI_NAME": "c"}, "c"},
-		{"empty counts as unset", noName, map[string]string{"TARN_CSI_NAME": "", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "c"},
+		{"Flag wins over both environment variables", append([]string{"--csi-name=a"}, noName...), map[string]string{"TARN_CSI_NAME": "b", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "a"},
+		{"TARN alias wins over DEMOCRATIC_CSI", noName, map[string]string{"TARN_CSI_NAME": "b", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "b"},
+		{"Upstream variable alone", noName, map[string]string{"DEMOCRATIC_CSI_CSI_NAME": "c"}, "c"},
+		{"Empty variable counts as unset", noName, map[string]string{"TARN_CSI_NAME": "", "DEMOCRATIC_CSI_CSI_NAME": "c"}, "c"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -137,7 +143,7 @@ func TestParseEnvBindsEveryFlag(t *testing.T) {
 		ServerSocket: "/env.sock", ServerSocketPermissionsMode: "0660",
 	}
 	for _, prefix := range []string{"DEMOCRATIC_CSI_", "TARN_"} {
-		t.Run(prefix, func(t *testing.T) {
+		t.Run("Every flag binds to both prefixes/"+prefix, func(t *testing.T) {
 			e := map[string]string{}
 			for k, v := range vars {
 				e[prefix+k] = v
@@ -162,13 +168,13 @@ func TestParseCSIModeForms(t *testing.T) {
 		want     []string
 		wantName string
 	}{
-		{"single", append([]string{"--csi-mode=controller", "--csi-name=n"}, base...), nil, []string{"controller"}, "n"},
-		{"repeated", append([]string{"--csi-mode=controller", "--csi-mode=node", "--csi-name=n"}, base...), nil, []string{"controller", "node"}, "n"},
-		{"space separated array", append([]string{"--csi-mode", "controller", "node", "--csi-name=x"}, base...), nil, []string{"controller", "node"}, "x"},
-		{"env only", append([]string{"--csi-name=n"}, base...), map[string]string{"DEMOCRATIC_CSI_CSI_MODE": "node"}, []string{"node"}, "n"},
+		{"Single value with equals", append([]string{"--csi-mode=controller", "--csi-name=n"}, base...), nil, []string{"controller"}, "n"},
+		{"Repeated flag", append([]string{"--csi-mode=controller", "--csi-mode=node", "--csi-name=n"}, base...), nil, []string{"controller", "node"}, "n"},
+		{"Space-separated values", append([]string{"--csi-mode", "controller", "node", "--csi-name=x"}, base...), nil, []string{"controller", "node"}, "x"},
+		{"Environment value", append([]string{"--csi-name=n"}, base...), map[string]string{"DEMOCRATIC_CSI_CSI_MODE": "node"}, []string{"node"}, "n"},
 		{"env split on comma and space", append([]string{"--csi-name=n"}, base...), map[string]string{"TARN_CSI_MODE": "node, controller"}, []string{"node", "controller"}, "n"},
 		{"flag replaces env", append([]string{"--csi-mode=node", "--csi-name=n"}, base...), map[string]string{"TARN_CSI_MODE": "controller"}, []string{"node"}, "n"},
-		{"duplicates dropped", append([]string{"--csi-mode=node", "--csi-mode=controller", "--csi-mode=node", "--csi-name=n"}, base...), nil, []string{"node", "controller"}, "n"},
+		{"Duplicates dropped", append([]string{"--csi-mode=node", "--csi-mode=controller", "--csi-mode=node", "--csi-name=n"}, base...), nil, []string{"node", "controller"}, "n"},
 		{"after double dash untouched", append([]string{"--csi-name=n"}, append(base, "--", "--csi-mode", "storage")...), nil, []string{"controller", "node"}, "n"},
 	}
 	for _, tc := range tests {
@@ -186,7 +192,7 @@ func TestParseCSIModeForms(t *testing.T) {
 		})
 	}
 
-	t.Run("invalid value", func(t *testing.T) {
+	t.Run("Invalid mode", func(t *testing.T) {
 		_, _, err := parse(t, "tarn", mvc("--csi-mode=storage"), nil)
 		if err == nil {
 			t.Fatal("Parse(--csi-mode=storage) error = nil")
@@ -206,12 +212,12 @@ func TestParseRequiredFlags(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{"no csi-name", []string{"--driver-config-file=/c", "--csi-version=1.5.0", "--server-socket=/s"}, nil, "csi-name is required"},
-		{"no config file", []string{"--csi-version=1.5.0", "--csi-name=n", "--server-socket=/s"}, nil, "driver-config-file is required"},
+		{"Missing csi-name", []string{"--driver-config-file=/c", "--csi-version=1.5.0", "--server-socket=/s"}, nil, "csi-name is required"},
+		{"Missing driver-config-file", []string{"--csi-version=1.5.0", "--csi-name=n", "--server-socket=/s"}, nil, "driver-config-file is required"},
 		{"no csi-version", []string{"--driver-config-file=/c", "--csi-name=n", "--server-socket=/s"}, nil, "csi-version is required"},
 		{"empty flag value", []string{"--driver-config-file=", "--csi-version=1.5.0", "--csi-name=n", "--server-socket=/s"}, nil, "driver-config-file is required"},
-		{"CSI_VERSION does not satisfy", []string{"--driver-config-file=/c", "--csi-name=n", "--server-socket=/s"}, map[string]string{"CSI_VERSION": "1.5.0"}, "csi-version is required"},
-		{"order", nil, nil, "driver-config-file is required"},
+		{"CSI_VERSION does not satisfy the requirement", []string{"--driver-config-file=/c", "--csi-name=n", "--server-socket=/s"}, map[string]string{"CSI_VERSION": "1.5.0"}, "csi-version is required"},
+		{"Missing driver-config-file is reported first", nil, nil, "driver-config-file is required"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -224,15 +230,17 @@ func TestParseRequiredFlags(t *testing.T) {
 }
 
 func TestParseLogLevelChoices(t *testing.T) {
-	_, _, err := parse(t, "tarn", mvc("--log-level=trace"), nil)
-	if err == nil {
-		t.Fatal("Parse(--log-level=trace) error = nil")
-	}
-	for _, s := range []string{"log-level", "trace", "error, warn, info, verbose, debug, silly"} {
-		if !strings.Contains(err.Error(), s) {
-			t.Errorf("error %q does not contain %q", err, s)
+	t.Run("Invalid log level", func(t *testing.T) {
+		_, _, err := parse(t, "tarn", mvc("--log-level=trace"), nil)
+		if err == nil {
+			t.Fatal("Parse(--log-level=trace) error = nil")
 		}
-	}
+		for _, s := range []string{"log-level", "trace", "error, warn, info, verbose, debug, silly"} {
+			if !strings.Contains(err.Error(), s) {
+				t.Errorf("error %q does not contain %q", err, s)
+			}
+		}
+	})
 }
 
 func TestParseListenerRule(t *testing.T) {
@@ -243,9 +251,9 @@ func TestParseListenerRule(t *testing.T) {
 		extra   []string
 		wantErr bool
 	}{
-		{"none", nil, true},
-		{"port zero only", []string{"--server-port=0"}, true},
-		{"address only", []string{"--server-address=127.0.0.1"}, false},
+		{"No listener", nil, true},
+		{"Port zero is absent", []string{"--server-port=0"}, true},
+		{"Address alone satisfies the rule", []string{"--server-address=127.0.0.1"}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -268,9 +276,9 @@ func TestBindAddressAndSocket(t *testing.T) {
 		wantSocket    string
 		withoutSocket bool
 	}{
-		{"both listeners", []string{"--server-address=0.0.0.0", "--server-port=9000"}, "0.0.0.0:9000", "unix:///csi/csi.sock", false},
-		{"unix prefix kept case-insensitively", []string{"--server-socket=UNIX:///csi/csi.sock"}, "", "UNIX:///csi/csi.sock", false},
-		{"address only", []string{"--server-address=127.0.0.1"}, "", "", true},
+		{"Both listeners", []string{"--server-address=0.0.0.0", "--server-port=9000"}, "0.0.0.0:9000", "unix:///csi/csi.sock", false},
+		{"Socket already a URI", []string{"--server-socket=UNIX:///csi/csi.sock"}, "", "UNIX:///csi/csi.sock", false},
+		{"Address without port", []string{"--server-address=127.0.0.1"}, "", "", true},
 		{"ipv6 not bracketed", []string{"--server-address=::1", "--server-port=9000"}, "::1:9000", "", true},
 	}
 	for _, tc := range tests {
@@ -294,7 +302,7 @@ func TestBindAddressAndSocket(t *testing.T) {
 }
 
 func TestParseCSIVersion(t *testing.T) {
-	t.Run("CSI_VERSION override", func(t *testing.T) {
+	t.Run("CSI_VERSION overrides the flag", func(t *testing.T) {
 		o, _, err := parse(t, "tarn", mvc(), map[string]string{"CSI_VERSION": "1.9.0"})
 		if err != nil {
 			t.Fatalf("Parse error = %v", err)
@@ -309,15 +317,21 @@ func TestParseCSIVersion(t *testing.T) {
 			t.Errorf("Parse = %v, %v, want 1.5.0", o, err)
 		}
 	})
+	const (
+		accepted = "Extended version accepted"
+		rejected = "Version not in the list"
+	)
 	tests := []struct {
+		name    string
 		version string
 		ok      bool
 	}{
-		{"0.2.0", true}, {"0.3.0", true}, {"1.0.0", true}, {"1.11.0", true}, {"1.12.0", true},
-		{"1.14.0", true}, {"1.15.0", false}, {"1.5", false}, {"v1.5.0", false}, {"0.1.0", false},
+		{accepted, "0.2.0", true}, {accepted, "0.3.0", true}, {accepted, "1.0.0", true}, {accepted, "1.11.0", true},
+		{accepted, "1.12.0", true}, {accepted, "1.14.0", true}, {rejected, "1.15.0", false}, {rejected, "1.5", false},
+		{rejected, "v1.5.0", false}, {rejected, "0.1.0", false},
 	}
 	for _, tc := range tests {
-		t.Run("accepted "+tc.version, func(t *testing.T) {
+		t.Run(tc.name+" "+tc.version, func(t *testing.T) {
 			args := []string{"--driver-config-file=/c", "--csi-version=" + tc.version, "--csi-name=n", "--server-socket=/s"}
 			_, _, err := parse(t, "tarn", args, nil)
 			if tc.ok && err != nil {
@@ -328,7 +342,7 @@ func TestParseCSIVersion(t *testing.T) {
 			}
 		})
 	}
-	t.Run("invalid CSI_VERSION", func(t *testing.T) {
+	t.Run("Version not in the list from CSI_VERSION", func(t *testing.T) {
 		_, _, err := parse(t, "tarn", mvc(), map[string]string{"CSI_VERSION": "2.0.0"})
 		if err == nil || !strings.Contains(err.Error(), "2.0.0") {
 			t.Errorf("Parse error = %v, want it to name 2.0.0", err)
@@ -346,8 +360,8 @@ func TestParseSandboxPath(t *testing.T) {
 		path string
 		want string
 	}{
-		{"prefixed", map[string]string{"CONTAINER_SANDBOX_MOUNT_POINT": `C:\C\0eac\`}, `C:\config\driver-config-file.yaml`, `C:\C\0eac\\config\driver-config-file.yaml`},
-		{"unset", nil, `C:\config\c.yaml`, `C:\config\c.yaml`},
+		{"Windows HostProcess path", map[string]string{"CONTAINER_SANDBOX_MOUNT_POINT": `C:\C\0eac\`}, `C:\config\driver-config-file.yaml`, `C:\C\0eac\\config\driver-config-file.yaml`},
+		{"No sandbox", nil, `C:\config\c.yaml`, `C:\config\c.yaml`},
 		{"no drive letter", map[string]string{"CONTAINER_SANDBOX_MOUNT_POINT": "/m"}, "/etc/c.yaml", "/m/etc/c.yaml"},
 	}
 	for _, tc := range tests {
@@ -370,12 +384,12 @@ func TestParseLogFormat(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"unset", nil, "json", false},
+		{"Text format default is json", nil, "json", false},
 		{"empty", map[string]string{"TARN_LOG_FORMAT": ""}, "json", false},
-		{"text", map[string]string{"TARN_LOG_FORMAT": "text"}, "text", false},
+		{"Text format", map[string]string{"TARN_LOG_FORMAT": "text"}, "text", false},
 		{"json", map[string]string{"TARN_LOG_FORMAT": "json"}, "json", false},
-		{"xml", map[string]string{"TARN_LOG_FORMAT": "xml"}, "", true},
-		{"no democratic-csi alias", map[string]string{"DEMOCRATIC_CSI_LOG_FORMAT": "text"}, "json", false},
+		{"Invalid format", map[string]string{"TARN_LOG_FORMAT": "xml"}, "", true},
+		{"Upstream-style name is not read", map[string]string{"DEMOCRATIC_CSI_LOG_FORMAT": "text"}, "json", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -404,9 +418,9 @@ func TestParseHelpAndVersion(t *testing.T) {
 		args   []string
 		suffix string
 	}{
-		{"version", "tarn", []string{"--version"}, ""},
+		{"Version as tarn", "tarn", []string{"--version"}, ""},
 		{"version short", "tarn", []string{"-v"}, ""},
-		{"compat name", "democratic-csi", []string{"--version"}, " (democratic-csi compatible)"},
+		{"Version under the compatibility name", "democratic-csi", []string{"--version"}, " (democratic-csi compatible)"},
 		{"compat name exe", "democratic-csi.exe", []string{"-v"}, " (democratic-csi compatible)"},
 	}
 	for _, tc := range tests {
@@ -422,7 +436,7 @@ func TestParseHelpAndVersion(t *testing.T) {
 	}
 
 	for _, flag := range []string{"--help", "-h"} {
-		t.Run(flag, func(t *testing.T) {
+		t.Run("Help "+flag, func(t *testing.T) {
 			_, out, err := parse(t, "tarn", []string{flag}, nil)
 			if !errors.Is(err, ErrHandled) {
 				t.Fatalf("Parse(%s) error = %v, want ErrHandled", flag, err)
@@ -440,6 +454,10 @@ func TestParseHelpAndVersion(t *testing.T) {
 }
 
 func TestParseCompatNameOptions(t *testing.T) {
+	t.Run("Compatibility name parses like tarn", testParseCompatNameOptions)
+}
+
+func testParseCompatNameOptions(t *testing.T) {
 	want, _, err := parse(t, "tarn", mvc(), nil)
 	if err != nil {
 		t.Fatalf("Parse(tarn) error = %v", err)
@@ -459,9 +477,9 @@ func TestIgnoredNodeEnv(t *testing.T) {
 		environ []string
 		want    []string
 	}{
-		{"mixed", []string{"NODE_ENV=production", "MANUAL_GC_INTERVAL=5", "PATH=/bin", "NODE_OPTIONS_CSI_1=--max-old-space-size=512", "GRPC_IMPLEMENTATION=grpc-js"},
+		{"Node-only variables detected", []string{"NODE_ENV=production", "MANUAL_GC_INTERVAL=5", "PATH=/bin", "NODE_OPTIONS_CSI_1=--max-old-space-size=512", "GRPC_IMPLEMENTATION=grpc-js"},
 			[]string{"GRPC_IMPLEMENTATION", "MANUAL_GC_INTERVAL", "NODE_ENV", "NODE_OPTIONS_CSI_1"}},
-		{"none", []string{"PATH=/bin", "HOME=/root"}, nil},
+		{"None set", []string{"PATH=/bin", "HOME=/root"}, nil},
 		{"duplicates and exact names", []string{"LOG_GRPC_SESSIONS=1", "LOG_GRPC_SESSIONS=2", "LOG_MEMORY_USAGE_X=a=b", "NODE_ENVX=1"},
 			[]string{"LOG_GRPC_SESSIONS", "LOG_MEMORY_USAGE_X"}},
 	}

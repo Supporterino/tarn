@@ -76,16 +76,19 @@ func runCmd(argv0 string, args, environ []string) (code int, stdout, stderr stri
 
 func TestRunStartupSequence(t *testing.T) {
 	_, file := writeConfig(t)
-	code, stdout, stderr := runCmd("tarn", validArgs(file), nil)
-	if code != 1 {
-		t.Errorf("run(valid) exit code = %d, want 1", code)
-	}
-	if got := startRecords(t, stdout); len(got) != 1 {
-		t.Errorf("run(valid) stdout has %d start-up records, want 1; stdout = %q", len(got), stdout)
-	}
-	// Server not implemented yet.
-	if stderr != notImplemented {
-		t.Errorf("run(valid) stderr = %q, want %q", stderr, notImplemented)
+	for _, name := range []string{"Valid run produces the start-up line", "Valid inputs end with not implemented"} {
+		t.Run(name, func(t *testing.T) {
+			code, stdout, stderr := runCmd("tarn", validArgs(file), nil)
+			if code != 1 {
+				t.Errorf("run(valid) exit code = %d, want 1", code)
+			}
+			if got := startRecords(t, stdout); len(got) != 1 {
+				t.Errorf("run(valid) stdout has %d start-up records, want 1; stdout = %q", len(got), stdout)
+			}
+			if stderr != notImplemented {
+				t.Errorf("run(valid) stderr = %q, want %q", stderr, notImplemented)
+			}
+		})
 	}
 }
 
@@ -100,18 +103,18 @@ func TestRunExitCodes(t *testing.T) {
 		stderrEq   string
 		stderrHas  string
 	}{
-		{name: "help", args: []string{"--help"}, wantStdout: true},
-		{name: "version", args: []string{"--version"}, wantStdout: true},
+		{name: "Help and version exit 0 (help)", args: []string{"--help"}, wantStdout: true},
+		{name: "Help and version exit 0 (version)", args: []string{"--version"}, wantStdout: true},
 		{
-			name: "listener error",
+			name: "Listener error exits 1",
 			args: []string{
 				"--driver-config-file=" + file, "--csi-version=1.5.0", "--csi-name=x",
 			},
 			wantCode: 1, stderrEq: "must listen on tcp and/or unix socket\n",
 		},
-		{name: "missing required flags", args: nil, wantCode: 1, stderrHas: "is required"},
+		{name: "Missing required flag exits 1", args: nil, wantCode: 1, stderrHas: "is required"},
 		{
-			name:     "unreadable config",
+			name:     "Unreadable config exits 1",
 			args:     validArgs(missing),
 			wantCode: 1, stderrHas: "failed parsing config file: " + missing,
 		},
@@ -136,6 +139,10 @@ func TestRunExitCodes(t *testing.T) {
 }
 
 func TestRunStartupMessage(t *testing.T) {
+	t.Run("Start-up message text", testRunStartupMessage)
+}
+
+func testRunStartupMessage(t *testing.T) {
 	dir, file := writeConfig(t)
 	_, stdout, _ := runCmd("tarn", validArgs(file), nil)
 	recs := startRecords(t, stdout)
@@ -158,6 +165,10 @@ func TestRunStartupMessage(t *testing.T) {
 }
 
 func TestRunStartupTextFormat(t *testing.T) {
+	t.Run("Text logs on request", testRunStartupTextFormat)
+}
+
+func testRunStartupTextFormat(t *testing.T) {
 	_, file := writeConfig(t)
 	_, stdout, _ := runCmd("tarn", validArgs(file), []string{"TARN_LOG_FORMAT=text"})
 	for line := range strings.SplitSeq(stdout, "\n") {
@@ -180,8 +191,8 @@ func TestRunStartupAttributes(t *testing.T) {
 		environ []string
 		version string
 	}{
-		{name: "values", version: "1.5.0"},
-		{name: "effective version is logged", environ: []string{"CSI_VERSION=1.9.0"}, version: "1.9.0"},
+		{name: "Start-up attributes", version: "1.5.0"},
+		{name: "Effective version is logged", environ: []string{"CSI_VERSION=1.9.0"}, version: "1.9.0"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -233,7 +244,7 @@ func TestRunIgnoredNodeEnv(t *testing.T) {
 		return names
 	}
 
-	t.Run("debug lines", func(t *testing.T) {
+	t.Run("Debug lines for Node variables", func(t *testing.T) {
 		_, stdout, _ := runCmd("tarn", validArgs(file, "--log-level=debug"), environ)
 		got := ignored(t, stdout)
 		want := []string{"MANUAL_GC_INTERVAL", "NODE_ENV"}
@@ -241,7 +252,7 @@ func TestRunIgnoredNodeEnv(t *testing.T) {
 			t.Errorf("ignored names = %q, want %q", got, want)
 		}
 	})
-	t.Run("hidden at info", func(t *testing.T) {
+	t.Run("Hidden at info", func(t *testing.T) {
 		_, stdout, _ := runCmd("tarn", validArgs(file), environ)
 		if got := ignored(t, stdout); len(got) != 0 {
 			t.Errorf("ignored names at info = %q, want none", got)
@@ -251,7 +262,7 @@ func TestRunIgnoredNodeEnv(t *testing.T) {
 
 func TestRunCompatName(t *testing.T) {
 	_, file := writeConfig(t)
-	t.Run("same behaviour as tarn", func(t *testing.T) {
+	t.Run("Same start-up under the compatibility name", func(t *testing.T) {
 		tarnCode, tarnOut, tarnErr := runCmd("tarn", validArgs(file), nil)
 		code, out, stderr := runCmd("democratic-csi", validArgs(file), nil)
 		if code != tarnCode {
@@ -265,7 +276,7 @@ func TestRunCompatName(t *testing.T) {
 			t.Errorf("start-up records = %v, want same message as %v", b, a)
 		}
 	})
-	t.Run("version suffix", func(t *testing.T) {
+	t.Run("Version under the compatibility name", func(t *testing.T) {
 		code, stdout, _ := runCmd("democratic-csi", []string{"--version"}, nil)
 		if code != 0 {
 			t.Errorf("run(democratic-csi, --version) exit code = %d, want 0", code)
