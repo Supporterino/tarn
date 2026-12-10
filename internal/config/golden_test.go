@@ -29,21 +29,23 @@ func TestLoadExpandenvGolden(t *testing.T) {
 		t.Fatal("golden file has no vectors")
 	}
 	getenv := func(k string) string { return golden.Env[k] }
-	for _, v := range golden.Vectors {
-		t.Run(v.Input, func(t *testing.T) {
-			var want any
-			dec := json.NewDecoder(bytesReader(v.Value))
-			dec.UseNumber()
-			if err := dec.Decode(&want); err != nil {
-				t.Fatal(err)
-			}
-			want = normalise(want, getenv, false)
-			// A JSON-quoted string is a valid YAML double-quoted scalar.
-			cfg := loadString(t, "v: "+strconv.Quote(v.Input)+"\n", golden.Env)
-			got, _ := cfg.Get("v")
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("Load(v: %q) value mismatch (-want +got):\n%s", v.Input, diff)
-			}
-		})
-	}
+	t.Run("Golden vectors", func(t *testing.T) {
+		for _, v := range golden.Vectors {
+			t.Run(v.Input, func(t *testing.T) {
+				var want any
+				dec := json.NewDecoder(bytesReader(v.Value))
+				dec.UseNumber()
+				if err := dec.Decode(&want); err != nil {
+					t.Fatal(err)
+				}
+				want = normalise(want, getenv, false)
+				// A JSON-quoted string is a valid YAML double-quoted scalar.
+				cfg := loadString(t, "v: "+strconv.Quote(v.Input)+"\n", golden.Env)
+				got, _ := cfg.Get("v")
+				if diff := cmp.Diff(want, got); diff != "" {
+					t.Errorf("Load(v: %q) value mismatch (-want +got):\n%s", v.Input, diff)
+				}
+			})
+		}
+	})
 }
