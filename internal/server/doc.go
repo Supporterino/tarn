@@ -5,5 +5,6 @@
 // Ported from democratic-csi (reference/democratic-csi):
 //   - bin/democratic-csi (getServer, requestHandlerProxy, shutdown)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: implemented (request 02): [Run] serves TCP and unix listeners with the interceptor
+// chain and shuts down gracefully; [ShutdownSignals] lists the signals the caller should watch.
 package server
