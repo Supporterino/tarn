@@ -17,39 +17,45 @@ cd tarn
 git config user.name "Supporterino"          # Loomwright commits and approvals use this identity
 git config user.email "lars@roth-kl.de"
 
-bunx @loomwright/cli init      # or: npx @loomwright/cli init
-loomwright doctor
-git push                       # init committed `chore(factory): init`; Loomwright never pushes
+bunx @loomwright/cli@1.5.0 init   # or: npx @loomwright/cli@1.5.0 init
 ```
 
-`init` detects a single-repo layout with the `go` profile (from `go.mod`), picks up the
-instruction files listed in `opencode.json`, renders `.opencode/`, adds its managed block to
-`AGENTS.md` and `.gitignore`, builds the graph and commits. Nothing under `reference/` triggers
-another language profile (see `reference/README.md`).
+`init` (checked with Loomwright 1.5.0) detects a single-repo layout named after the checkout
+folder (`tarn`, so the implementer agent is `implementer-tarn`) with only the `go` profile,
+copies the four instruction files from `opencode.json` into `instructions.workspace`, renders
+`.opencode/` and OpenSpec's `.agents/skills/`, adds its managed blocks to `AGENTS.md` and
+`.gitignore`, installs the `pre-push` hook, builds the graph (about 2,500 nodes, most of them
+from `reference/`) and commits `chore(factory): init v1.5.0`. Nothing under `reference/`
+triggers another language profile (see `reference/README.md`).
 
-Then check `factory.config.jsonc` and adjust:
+Then tune the generated config in one follow-up commit:
 
 ```jsonc
-{
-  // the documents every agent must read; init proposes these from opencode.json
-  "instructions": {
-    "workspace": [
-      "ARCHITECTURE.md",
-      "docs/compatibility.md",
-      "docs/toolchain.md",
-      "docs/testing.md"
-    ]
-  },
-  "gates": {
-    // use the Go profile's scoped gates, not the Taskfile (see below)
-    "scripts": {}
-  },
-  "workflow": {
-    // a port is review-heavy: re-review after a fix round
-    "reviewRounds": 2
-  }
-}
+// factory.config.jsonc
+"gates": {
+  // ...
+  // empty on purpose: use the Go profile's scoped gates, not Taskfile tasks (see below)
+  "scripts": {},
+  // ...
+},
+// a port is review-heavy: re-review every touched package after a fix round
+"workflow": { "refine": true, "clarifyRounds": 2, "reviewRounds": 2, /* ... */ }
 ```
+
+```bash
+git rm opencode.json   # init copied its instructions into factory.config.jsonc and .opencode/opencode.jsonc
+git commit -am "chore(factory): use profile gates, two review rounds"
+loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, all models available
+git push               # Loomwright never pushes
+```
+
+`doctor` must list these gates, all with source `(profile)`: `gofmt -l .`, `golangci-lint run`,
+`go vet ./...`, `go test -race ./...` (per task it scopes them to the changed packages). A model
+reported as "not available to opencode" means the provider credentials are missing: export
+`ANTHROPIC_API_KEY` or run `opencode auth login`.
+
+Leave `artifacts.mode` at `local` unless you want reports, approvals and token usage committed
+under `factory-records/` in this public repository.
 
 **Gates and the Taskfile.** Loomwright runs a repo task instead of its profile command when
 `Taskfile.yml` has a task named after a gate (`gates.scripts` defaults:
