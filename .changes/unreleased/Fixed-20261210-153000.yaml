@@ -1,0 +1,3 @@
+kind: Fixed
+body: "docs/releasing.md: the release workflow needs a RELEASE_TOKEN with Contents, Pull requests and Workflows write; the default token cannot push workflow changes."
+time: 2026-12-10T15:30:00.000000+01:00

@@ -91,11 +91,39 @@ Pre-releases (`0.4.0-rc.1`) get only their exact tag and are marked as pre-relea
 
 ## Tokens
 
-The workflow works with the default `GITHUB_TOKEN`, with two GitHub limitations: a PR opened by
-it does not trigger the CI checks (so an admin merges the release PR, bypassing the ruleset), and
-a tag pushed by it does not trigger other workflows (which is why the build runs as a job of the
-same `release` workflow). Set a `RELEASE_TOKEN` secret (a fine-grained token or GitHub App token
-with contents and pull-requests write) to have CI run on release PRs like on any other PR.
+| Token | What it is for | How to get it |
+| --- | --- | --- |
+| `RELEASE_TOKEN` (Actions secret) | the `release` workflow: push `release/next`, open/edit the release PR, push tags, create releases | fine-grained personal access token, see below |
+| `GITHUB_TOKEN` | everything else in CI; request 25's image build (`packages: write`, `id-token: write` for keyless cosign) | automatic, permissions are declared per workflow |
+| your `gh` login | `task github:settings` | `gh auth login` in a browser; the default scopes are enough for the repo owner |
+
+`RELEASE_TOKEN` is needed in practice. The workflow falls back to `GITHUB_TOKEN`, but GitHub
+rejects pushes that bring changes under `.github/workflows/` from a token without the
+workflows permission, and `GITHUB_TOKEN` can never have it. `release/next` is rebuilt from
+`main`, so the first release PR after any workflow change would fail to push. Without it, PRs
+opened by the workflow also get no CI run.
+
+Create it at GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
+tokens → Generate new token:
+
+- **Resource owner:** Supporterino; **Repository access:** only `Supporterino/tarn`
+- **Repository permissions:**
+  - Contents: Read and write (push `release/next` and tags, create releases)
+  - Pull requests: Read and write (open and edit the release PR, set its label)
+  - Workflows: Read and write (push branches whose history changes workflow files)
+  - Metadata: Read (added automatically)
+- **Expiration:** the longest you accept, plus a reminder to rotate it.
+
+Store it as a repository secret:
+
+```bash
+gh secret set RELEASE_TOKEN --repo Supporterino/tarn   # paste the token when asked
+```
+
+With a personal token the release PR is opened as you, so you cannot approve it yourself; the
+ruleset requires no approvals, so you can still merge it. A GitHub App with the same three
+permissions avoids tying releases to a personal account, but the workflow then needs an
+`actions/create-github-app-token` step to mint the token.
 
 ## Go modules and the missing `v`
 

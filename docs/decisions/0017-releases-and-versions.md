@@ -38,7 +38,9 @@ entries. Neither fits alone.
 - No npm in the repository; one more Go tool (`task tools` installs it).
 - Go module tooling does not recognise the tags: `go install …@0.3.0` does not resolve and
   pkg.go.dev shows pseudo-versions. Accepted because Tarn is distributed as images and binaries.
-- With only `GITHUB_TOKEN`, release PRs get no CI run and are merged by an admin; an optional
-  `RELEASE_TOKEN` secret removes that limitation.
+- The release workflow needs a `RELEASE_TOKEN` secret (fine-grained token with Contents, Pull
+  requests and Workflows write on this repository): `GITHUB_TOKEN` can never push history that
+  changes `.github/workflows/`, which rebuilding `release/next` from `main` does, and PRs it opens
+  get no CI run. The fallback to `GITHUB_TOKEN` only works until a workflow changes on `main`.
 - `.github/release.yml` (generated release-note categories) is dropped; release notes are the
   changie output.
