@@ -4,44 +4,82 @@
 // Tarn is a drop-in replacement for democratic-csi. The container image installs this binary
 // as bin/tarn plus a bin/democratic-csi symlink; invoked under that name it behaves the same.
 //
-// This is the walking skeleton. Request 01 (docs/roadmap.md) replaces it with the full
-// command line from internal/cli.
+// The server itself lands with request 02 (docs/roadmap.md); until then the command parses its
+// flags, loads the driver config, logs the start-up line and exits.
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
+	"github.com/Supporterino/tarn/internal/cli"
+	"github.com/Supporterino/tarn/internal/config"
+	"github.com/Supporterino/tarn/internal/logging"
 	"github.com/Supporterino/tarn/internal/version"
 )
 
-// compatName is the upstream binary name the image keeps as a symlink to tarn.
-const compatName = "democratic-csi"
-
 func main() {
-	os.Exit(run(filepath.Base(os.Args[0]), os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(run(filepath.Base(os.Args[0]), os.Args[1:], os.Environ(), os.Stdout, os.Stderr))
 }
 
-// run executes the command invoked as name with args and returns the process exit code.
-func run(name string, args []string, stdout, stderr io.Writer) int {
-	for _, a := range args {
-		if a == "--version" || a == "-v" {
-			_, _ = fmt.Fprintln(stdout, versionLine(name))
-			return 0
+// run executes the command invoked as argv0 with args and the environment environ, and returns
+// the process exit code. Logs go to stdout, errors to stderr.
+func run(argv0 string, args, environ []string, stdout, stderr io.Writer) int {
+	env := make(map[string]string, len(environ))
+	for _, kv := range environ {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
 		}
 	}
-	_, _ = fmt.Fprintln(stderr, "tarn: the server is not implemented yet (see docs/roadmap.md)")
-	return 1
-}
+	lookupEnv := func(name string) (string, bool) { v, ok := env[name]; return v, ok }
+	getenv := func(name string) string { return env[name] }
 
-// versionLine is the --version output; under the compatibility name it says so.
-func versionLine(name string) string {
-	line := "tarn " + version.Get().String()
-	if strings.TrimSuffix(name, ".exe") == compatName {
-		line += " (democratic-csi compatible)"
+	opts, err := cli.Parse(argv0, args, lookupEnv, stdout)
+	if errors.Is(err, cli.ErrHandled) {
+		return 0
 	}
-	return line
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+
+	level, err := logging.ParseLevel(opts.LogLevel)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	format, err := logging.ParseFormat(opts.LogFormat)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	logger := logging.New(level, format, stdout)
+
+	for _, name := range cli.IgnoredNodeEnv(environ) {
+		logger.Debug("ignoring Node.js-only environment variable", "name", name)
+	}
+
+	cfg, err := config.Load(opts.DriverConfigFile, getenv)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+
+	// Ported from bin/democratic-csi ("starting csi server"); the effective csi-version is logged.
+	modes := strings.Join(opts.CSIModes, ",")
+	ver := version.Get().Version
+	msg := fmt.Sprintf("starting csi server - go version: %s, package version: %s, config file: %s, csi-name: %s, csi-driver: %s, csi-mode: %s, csi-version: %s, address: %s, socket: %s",
+		runtime.Version(), ver, cfg.Path(), opts.CSIName, cfg.Driver(), modes, opts.CSIVersion, opts.BindAddress(), opts.BindSocket())
+	logger.Info(msg,
+		"version", ver, "config_file", cfg.Path(), "csi_name", opts.CSIName,
+		"driver", cfg.Driver(), "csi_mode", modes,
+		"csi_version", opts.CSIVersion, "address", opts.BindAddress(), "socket", opts.BindSocket())
+
+	_, _ = fmt.Fprintln(stderr, "tarn: server not implemented yet (see docs/roadmap.md)")
+	return 1
 }
