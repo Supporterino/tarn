@@ -1,0 +1,156 @@
+# https://taskfile.dev — run `task --list` to see everything.
+#
+# Loomwright note: its gate resolution runs a repo task when one is named like a gate
+# (format:check, lint, typecheck, test, test:affected; see docs/loomwright.md). `lint` and
+# `test` below match those names on purpose and run exactly what the Go profile gate runs. The
+# other gate names are deliberately not defined, so Loomwright keeps its scoped profile gates
+# (gofmt on changed files, go vet and go test on affected packages).
+version: "3"
+
+vars:
+  MODULE:
+    sh: go list -m
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  COMMIT:
+    sh: git rev-parse HEAD 2>/dev/null || true
+  DATE:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ
+  LDFLAGS: >-
+    -s -w
+    -X {{.MODULE}}/internal/version.Version={{.VERSION}}
+    -X {{.MODULE}}/internal/version.Commit={{.COMMIT}}
+    -X {{.MODULE}}/internal/version.Date={{.DATE}}
+  BIN_DIR: bin
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GOVULNCHECK_VERSION: v1.10.0
+
+env:
+  CGO_ENABLED: "0"
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  check:
+    desc: Everything a change must pass (format, vet, lint, race tests)
+    cmds:
+      - task: fmt:check
+      - task: vet
+      - task: lint
+      - task: test
+
+  fmt:
+    desc: Format the code (gofmt, goimports via golangci-lint)
+    cmds:
+      - gofmt -w cmd internal
+      - golangci-lint fmt
+
+  fmt:check:
+    desc: Fail when a file needs gofmt
+    silent: true
+    cmds:
+      - |
+        out="$(gofmt -l .)"
+        if [ -n "$out" ]; then echo "needs gofmt:"; echo "$out"; exit 1; fi
+
+  vet:
+    desc: go vet
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: golangci-lint (same command as the Loomwright lint gate)
+    preconditions:
+      - sh: command -v golangci-lint
+        msg: "golangci-lint not found; run `task tools`"
+    cmds:
+      - golangci-lint run
+
+  test:
+    desc: Unit tests with the race detector (same command as the Loomwright full-suite gate)
+    env:
+      CGO_ENABLED: "1" # the race detector needs cgo
+    cmds:
+      - go test -race ./...
+
+  test:short:
+    desc: Fast unit tests without the race detector
+    cmds:
+      - go test -short ./...
+
+  test:cover:
+    desc: Unit tests with a coverage profile in coverage.out
+    env:
+      CGO_ENABLED: "1"
+    cmds:
+      - go test -race -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out | tail -n 1
+
+  test:integration:
+    desc: Integration tests (Linux, root, real tools; see docs/testing.md layer 4)
+    platforms: [linux]
+    env:
+      TARN_INTEGRATION: "1"
+      CGO_ENABLED: "1"
+    cmds:
+      - go test -race -tags integration ./...
+
+  build:
+    desc: Build every command under cmd/ into bin/
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    vars:
+      CMDS:
+        sh: ls cmd
+    cmds:
+      - for: { var: CMDS }
+        cmd: go build -trimpath -ldflags '{{.LDFLAGS}}' -o {{.BIN_DIR}}/{{.ITEM}} ./cmd/{{.ITEM}}
+
+  build:cross:
+    desc: Compile every package for linux, windows and darwin
+    cmds:
+      - for: [linux/amd64, linux/arm64, windows/amd64, darwin/arm64]
+        cmd: GOOS={{splitList "/" .ITEM | first}} GOARCH={{splitList "/" .ITEM | last}} go build ./...
+
+  tidy:
+    desc: go mod tidy and verify
+    cmds:
+      - go mod tidy
+      - go mod verify
+
+  vuln:
+    desc: Known-vulnerability scan
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}} ./...
+
+  tools:
+    desc: Install the pinned developer tools into GOPATH/bin
+    cmds:
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}
+      - go install golang.org/x/vuln/cmd/govulncheck@{{.GOVULNCHECK_VERSION}}
+
+  golden:
+    desc: Regenerate the upstream golden vectors (needs node and npm; see hack/golden/README.md)
+    preconditions:
+      - sh: command -v node && command -v npm
+        msg: node and npm are needed only for this task
+    vars:
+      WORK:
+        sh: mktemp -d
+    cmds:
+      - cp hack/golden/gen.js {{.WORK}}/
+      - cd {{.WORK}} && npm init -y >/dev/null && npm install --silent crc@4.3.2 handlebars@4.7.8 && node gen.js
+      - cp {{.WORK}}/volumeid.json internal/volumeid/testdata/upstream-golden.json
+      - cp {{.WORK}}/tmpl.json internal/tmpl/testdata/upstream-golden.json
+      - cp {{.WORK}}/expandenv.json internal/config/testdata/expandenv-golden.json
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf {{.BIN_DIR}} dist coverage.out

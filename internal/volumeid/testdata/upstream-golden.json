@@ -1,0 +1,54 @@
+{
+  "generator": "node v22.23.5, crc@4.3.2, node:crypto md5; volume_id = String(result)",
+  "vectors": [
+    {
+      "input": "pvc-8f1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+      "md5": "2ffdaecb4e86d2588da8b2d245a58d29",
+      "crc8": "19",
+      "crc16": "64084",
+      "crc32": "510418227"
+    },
+    {
+      "input": "pvc-00000000-0000-0000-0000-000000000000",
+      "md5": "728330abd3d62f04e6b96246528cd612",
+      "crc8": "96",
+      "crc16": "33562",
+      "crc32": "4155659310"
+    },
+    {
+      "input": "a",
+      "md5": "0cc175b9c0f1b6a831c399e269772661",
+      "crc8": "32",
+      "crc16": "59585",
+      "crc32": "3904355907"
+    },
+    {
+      "input": "default-data-postgres-0",
+      "md5": "46f976643249e5fed40ebd8696f76bf7",
+      "crc8": "197",
+      "crc16": "56615",
+      "crc32": "3478460843"
+    },
+    {
+      "input": "ns-name-[1]",
+      "md5": "b9cb2177fc3ee07dbfd3f8021fd2e706",
+      "crc8": "170",
+      "crc16": "40422",
+      "crc32": "3956005525"
+    },
+    {
+      "input": "",
+      "md5": "d41d8cd98f00b204e9800998ecf8427e",
+      "crc8": "0",
+      "crc16": "0",
+      "crc32": "0"
+    },
+    {
+      "input": "ünïcødé-volume",
+      "md5": "c8d635da9d15387b7a3db63e4577facc",
+      "crc8": "216",
+      "crc16": "18957",
+      "crc32": "543245592"
+    }
+  ]
+}

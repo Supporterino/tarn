@@ -1,0 +1,55 @@
+name: Bug report
+description: Tarn does something wrong, or differently from democratic-csi
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove passwords, API keys and CHAP secrets from everything you paste.
+        Security problems go to https://github.com/Supporterino/tarn/security/advisories/new instead.
+  - type: input
+    id: version
+    attributes:
+      label: Tarn version
+      description: Output of `tarn --version`, or the image tag
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Driver
+      description: The `driver` value from your config, e.g. `freenas-api-nfs`
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: Does democratic-csi 1.9.5 behave differently?
+      options:
+        - "Yes, democratic-csi works here (compatibility bug)"
+        - "No, democratic-csi has the same problem"
+        - "Not tested"
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Driver config and StorageClass (secrets removed)
+      render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Controller and/or node logs at `--log-level=debug` around the failure
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Kubernetes version, node OS, storage system and version (e.g. TrueNAS 26.0.1)

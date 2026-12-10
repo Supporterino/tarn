@@ -1,0 +1,27 @@
+name: Feature request
+description: Something Tarn (or democratic-csi) does not do yet
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Until v1.0.0 the focus is parity with democratic-csi. New features are welcome as ideas
+        and land as opt-in additions (ADR 0015).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How could Tarn solve it? Config keys, behaviour, drivers affected.
+  - type: checkboxes
+    id: compat
+    attributes:
+      label: Compatibility
+      options:
+        - label: Existing democratic-csi configs keep their behaviour with this change

@@ -1,0 +1,12 @@
+driver: zfs-local-ephemeral-inline
+zfs:
+  #chroot: "/host"
+  datasetParentName: tank/k8s/inline
+  properties:
+    # add any arbitrary properties you want here
+    #refquota:
+    #  value: 10M
+    #  allowOverride: false # default is to allow inline settings to override
+    #refreservation:
+    #  value: 5M
+    # ...

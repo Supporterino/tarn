@@ -1,0 +1,96 @@
+{
+  "generator": "node v22.23.5, handlebars@4.7.8 Handlebars.compile(template)(context)",
+  "vectors": [
+    {
+      "template": "{{ name }}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "pvc-1234"
+    },
+    {
+      "template": "{{ parameters.[csi.storage.k8s.io/pvc/namespace] }}-{{ parameters.[csi.storage.k8s.io/pvc/name] }}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "db-data-postgres-0"
+    },
+    {
+      "template": "{{ parameters.weird }}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "a&amp;b&lt;c&gt;&quot;d&#x27;e&#x60;f&#x3D;g"
+    },
+    {
+      "template": "{{{ parameters.weird }}}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "a&b<c>\"d'e`f=g"
+    },
+    {
+      "template": "{{ parameters.missing }}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": ""
+    },
+    {
+      "template": "pv-{{ name }}-{{ parameters.fsType }}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "pv-pvc-1234-ext4"
+    },
+    {
+      "template": "{{#if parameters.fsType}}fs-{{ parameters.fsType }}{{else}}nofs{{/if}}",
+      "context": {
+        "name": "pvc-1234",
+        "parameters": {
+          "csi.storage.k8s.io/pvc/name": "data-postgres-0",
+          "csi.storage.k8s.io/pvc/namespace": "db",
+          "weird": "a&b<c>\"d'e`f=g",
+          "fsType": "ext4"
+        }
+      },
+      "output": "fs-ext4"
+    }
+  ]
+}

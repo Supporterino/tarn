@@ -1,0 +1,123 @@
+{
+  "generator": "upstream expandenv() from src/utils/general.js followed by JSON.parse fallback, as bin/democratic-csi applies to every string value of the config",
+  "env": {
+    "HOST": "truenas.local",
+    "PORT": "443",
+    "APIKEY": "1-abc",
+    "FLAG": "true",
+    "JSONOBJ": "{\"a\":1}",
+    "EMPTY": ""
+  },
+  "vectors": [
+    {
+      "input": "${HOST}",
+      "expanded": "truenas.local",
+      "value": "truenas.local"
+    },
+    {
+      "input": "$HOST",
+      "expanded": "truenas.local",
+      "value": "truenas.local"
+    },
+    {
+      "input": "https://${HOST}:${PORT}",
+      "expanded": "https://truenas.local:443",
+      "value": "https://truenas.local:443"
+    },
+    {
+      "input": "${PORT}",
+      "expanded": "443",
+      "value": 443
+    },
+    {
+      "input": "${FLAG}",
+      "expanded": "true",
+      "value": true
+    },
+    {
+      "input": "false",
+      "expanded": "false",
+      "value": false
+    },
+    {
+      "input": "null",
+      "expanded": "null",
+      "value": null
+    },
+    {
+      "input": "1e3",
+      "expanded": "1e3",
+      "value": 1000
+    },
+    {
+      "input": "007",
+      "expanded": "007",
+      "value": "007"
+    },
+    {
+      "input": "${JSONOBJ}",
+      "expanded": "{\"a\":1}",
+      "value": {
+        "a": 1
+      }
+    },
+    {
+      "input": "${UNSET}",
+      "expanded": "",
+      "value": ""
+    },
+    {
+      "input": "pa$word",
+      "expanded": "pa",
+      "value": "pa"
+    },
+    {
+      "input": "price: $5",
+      "expanded": "price: $5",
+      "value": "price: $5"
+    },
+    {
+      "input": "${HOST",
+      "expanded": "truenas.local",
+      "value": "truenas.local"
+    },
+    {
+      "input": "$HOST}",
+      "expanded": "truenas.local",
+      "value": "truenas.local"
+    },
+    {
+      "input": "\"quoted\"",
+      "expanded": "\"quoted\"",
+      "value": "quoted"
+    },
+    {
+      "input": "[1,2]",
+      "expanded": "[1,2]",
+      "value": [
+        1,
+        2
+      ]
+    },
+    {
+      "input": "plain text",
+      "expanded": "plain text",
+      "value": "plain text"
+    },
+    {
+      "input": "${EMPTY}",
+      "expanded": "",
+      "value": ""
+    },
+    {
+      "input": "0x10",
+      "expanded": "0x10",
+      "value": "0x10"
+    },
+    {
+      "input": " 42 ",
+      "expanded": " 42 ",
+      "value": 42
+    }
+  ]
+}

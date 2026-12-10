@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+P="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/run/current-system/sw/bin"
+
+for p in $(echo $P | cut -d ":" -f 1- --output-delimiter=" "); do
+  if [[ -f "/host${p}/zpool" ]]; then
+    chroot /host "${p}/zpool" "${@:1}"
+    exit $?
+  fi
+done
+
+chroot /host /usr/bin/env -i PATH="${P}" zpool "${@:1}"
+exit $?
