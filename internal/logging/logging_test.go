@@ -175,6 +175,29 @@ func TestWinstonFieldNames(t *testing.T) {
 	}
 }
 
+func TestStringValuedTimeField(t *testing.T) {
+	for _, f := range []Format{FormatJSON, FormatText} {
+		t.Run(string(f), func(t *testing.T) {
+			var buf bytes.Buffer
+			New(slog.LevelInfo, f, &buf).Info("x", "time", "5s")
+			if !strings.Contains(buf.String(), "5s") {
+				t.Errorf("Info(%q, time=5s) output = %q, want it to contain the field value", "x", buf.String())
+			}
+		})
+	}
+	t.Run("JSON keeps field and timestamp", func(t *testing.T) {
+		var buf bytes.Buffer
+		New(slog.LevelInfo, FormatJSON, &buf).Info("x", "time", "5s")
+		r := decodeLines(t, &buf)[0]
+		if r["time"] != "5s" {
+			t.Errorf("record = %v, want time=5s", r)
+		}
+		if _, ok := r["timestamp"]; !ok {
+			t.Errorf("record = %v, want a timestamp key", r)
+		}
+	})
+}
+
 func TestMetadataAndProduct(t *testing.T) {
 	host, err := os.Hostname()
 	if err != nil {

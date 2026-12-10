@@ -91,7 +91,8 @@ func New(level slog.Level, format Format, w io.Writer) *slog.Logger {
 					a.Key = "message"
 				}
 			case slog.TimeKey:
-				if asJSON {
+				// ReplaceAttr also sees caller fields named "time"; Time() panics on non-time kinds.
+				if asJSON && a.Value.Kind() == slog.KindTime {
 					// Date.toISOString() form, as winston's timestamp().
 					return slog.String("timestamp", a.Value.Time().UTC().Format("2006-01-02T15:04:05.000Z"))
 				}
