@@ -4,5 +4,7 @@
 // Ported from democratic-csi (reference/democratic-csi):
 //   - src/driver/factory.js
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: factory implemented; every name is recognised but not yet implemented (New reports
+// "driver <name> is not implemented in this build"). See docs/roadmap.md for the requests that
+// fill in the drivers.
 package driver
