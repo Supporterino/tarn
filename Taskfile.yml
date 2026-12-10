@@ -150,6 +150,14 @@ tasks:
       - cp {{.WORK}}/tmpl.json internal/tmpl/testdata/upstream-golden.json
       - cp {{.WORK}}/expandenv.json internal/config/testdata/expandenv-golden.json
 
+  github:settings:
+    desc: Apply the GitHub repository settings (needs gh logged in as repo admin)
+    preconditions:
+      - sh: command -v gh
+        msg: "the GitHub CLI is needed: https://cli.github.com"
+    cmds:
+      - hack/github/settings.sh {{.CLI_ARGS}}
+
   clean:
     desc: Remove build output
     cmds:

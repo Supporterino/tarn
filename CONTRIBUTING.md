@@ -39,6 +39,13 @@ changes are just as welcome and follow the same rules.
 - Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything users notice.
 - Never edit `reference/`.
 
+## Repository settings
+
+The GitHub settings (description, topics, merge rules, labels, security features, the
+default-branch ruleset) are kept as code in `hack/github/settings.sh`. Maintainers apply changes
+with `task github:settings`. Admins bypass the ruleset, so changes landed with Loomwright can be
+pushed to `main` directly; everyone else goes through a squash-merged PR with a green `check`.
+
 ## Licence
 
 By contributing you agree that your contribution is licensed under the [MIT licence](LICENSE).

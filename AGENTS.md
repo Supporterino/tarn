@@ -34,6 +34,7 @@ not change for users), `docs/toolchain.md` (versions and the dependency allow-li
 | `testdata/` (per package) | fixtures, recorded tool output, API transcripts, golden files |
 | `test/sanity/` | in-process csi-sanity suites |
 | `hack/golden/` | generator for golden files from upstream JavaScript |
+| `hack/github/` | GitHub repository settings as code (`task github:settings`) |
 | `build/` | Dockerfiles and host wrappers (from request 25) |
 | `brand/` | name, voice, logo and colours |
 | `docs/requests/` | the Loomwright requests, in order (`docs/roadmap.md`) |
