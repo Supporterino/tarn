@@ -14,8 +14,9 @@ guide from the Node.js images, and verify the compatibility contract end to end.
   - `.github/workflows/integration.yml`: self-hosted or VM runners, matrix over the `ci/configs` driver configs (ported to `test/ci/configs/` with secrets from repository secrets), running csi-sanity against real backends and the `integration`-tagged node tests as root.
   - A cross-version test: volumes created by the upstream image are staged, expanded, snapshotted and deleted by the port, and the reverse (zfs-generic-nfs and zfs-generic-iscsi at minimum).
   - User docs in `docs/user/` (Tarn voice and naming per `brand/BRAND.md`): installation with the upstream Helm chart and the Tarn image, driver configuration reference generated from the typed option structs, node preparation (from upstream README), troubleshooting.
-  - `docs/migration.md`: switching an existing democratic-csi release to the Tarn image (only `image.repository`/`tag` change), rollback to the upstream image, the intentional differences.
+  - `docs/migration.md`: switching an existing democratic-csi release to the Tarn image (only `image.repository`/`tag` change; Tarn tags have no `v`, e.g. `0.9.0`), rollback to the upstream image, the intentional differences.
   - `docs/user/high-availability.md`: running the controller with `controller.replicaCount` > 1 on the upstream chart, the lock backend settings, and what a replica crash means for in-flight operations.
+  - Release `1.0.0` by running the `release` workflow by hand with version `1.0.0` (`docs/releasing.md`), with a `Changed` change file announcing parity with democratic-csi 1.9.5.
   - Close-out: every row in `docs/roadmap.md` and `docs/driver-matrix.md` is `done`, `reference/` removal is proposed as a separate commit, ADR statuses reviewed.
 - **out-of-scope**:
   - New features beyond parity.
@@ -54,6 +55,9 @@ Project rules for this port:
 - Split tasks by package and give every task `repo: "."`, `deps` and `touches`, so tasks in
   independent packages run in parallel and tasks in one package run in order.
 - Only add modules from the allow-list in `docs/toolchain.md`.
-- The last task updates this request's row in `docs/roadmap.md` (and `docs/driver-matrix.md`
-  where a driver or building block changes status).
+- The last task adds one change file `.changes/unreleased/<Kind>-<YYYYMMDD>-<HHMMSS>.yaml`
+  (kind `Added` for newly ported behaviour unless the request says otherwise, one user-facing
+  sentence; format in `docs/releasing.md`) and updates this request's row in `docs/roadmap.md`
+  (and `docs/driver-matrix.md` where a driver or building block changes status). Never edit
+  `CHANGELOG.md`, create tags or set a version anywhere.
 - Never edit anything under `reference/`.

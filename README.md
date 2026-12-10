@@ -30,8 +30,9 @@ iSCSI and NVMe-oF. It is a Go port of [democratic-csi](https://github.com/democr
 - **Testable without hardware.** Every tool and API call goes through fakes in unit tests, and
   csi-sanity runs in-process ([docs/testing.md](docs/testing.md)).
 
-Until `v1.0.0` every release aims at parity with democratic-csi; after that, new features are
-opt-in and never change how an existing config behaves (ADR 0015).
+Until `1.0.0` every release aims at parity with democratic-csi; after that, new features are
+opt-in and never change how an existing config behaves (ADR 0015). Releases and versions (no
+`v` prefix): [docs/releasing.md](docs/releasing.md).
 
 ## Documents
 
@@ -43,6 +44,7 @@ opt-in and never change how an existing config behaves (ADR 0015).
 | [docs/roadmap.md](docs/roadmap.md) | the 27 requests, order and status |
 | [docs/loomwright.md](docs/loomwright.md) | developing with the [Loomwright](https://github.com/Supporterino/Loomwright) factory |
 | [docs/toolchain.md](docs/toolchain.md) | versions and the dependency allow-list |
+| [docs/releasing.md](docs/releasing.md) | change files, release PR, versions and image tags |
 | [docs/testing.md](docs/testing.md) | test layers |
 | [docs/decisions/](docs/decisions/) | architecture decisions |
 | [brand/BRAND.md](brand/BRAND.md) | name, voice, logo, colours |

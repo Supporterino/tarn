@@ -47,7 +47,8 @@ you may reorder within those constraints.
 
 ## After every change
 
-1. Review the `change/<id>` branch, then `loomwright land <id>`.
+1. Review the `change/<id>` branch (including its change file), then `loomwright land <id>` and
+   `git push`; the release PR picks the change up (`docs/releasing.md`).
 2. Set the request's row to `done` here and in `docs/driver-matrix.md`.
 3. If the change taught you something the next requests need (a renamed interface, a new
    helper), edit the next request files before running them. They are plans, not contracts.

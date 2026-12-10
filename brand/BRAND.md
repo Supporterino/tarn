@@ -74,7 +74,7 @@ body text.
 | Container image | `ghcr.io/supporterino/tarn` |
 | New environment variables | `TARN_*` (legacy `DEMOCRATIC_CSI_*` are still read, see `docs/compatibility.md`) |
 | Suggested CSI driver names in new docs | `<protocol>.tarn.<your-domain>`, e.g. `nfs.tarn.example.com` (existing installations keep theirs) |
-| Release tags | `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`; `v1.0.0` marks parity with democratic-csi 1.9.5 |
+| Versions and tags | `MAJOR.MINOR.PATCH` without a `v` (`0.1.0`, not `v0.1.0`), starting at `0.1.0`; `1.0.0` marks parity with democratic-csi 1.9.5 (ADR 0017) |
 
 ## What keeps the democratic-csi name
 

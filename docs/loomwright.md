@@ -88,7 +88,8 @@ loomwright approve <id>
 loomwright status <id> --watch       # from a second terminal
 git log change/<id>                  # review
 loomwright land <id>
-git push                             # land merges locally only
+git push                             # land merges locally only; the release workflow
+                                     # then updates the release PR from the change files
 ```
 
 `.factory/` is gitignored by Loomwright, so the tracked copies of the requests live in
@@ -110,6 +111,8 @@ Approval is the one human gate. Before `approve`, check the architect's change a
 - [ ] Tests are planned against `command.Fake`, transcripts or golden files, never real tools.
 - [ ] No dependency outside the allow-list in `docs/toolchain.md`, or an ADR is part of the change.
 - [ ] Nothing under `reference/` is edited.
+- [ ] The last task adds one change file in `.changes/unreleased/` with the right kind and a
+      user-facing sentence (`docs/releasing.md`), unless users will not notice the change.
 - [ ] Out-of-scope items of the request did not creep in.
 
 If the spec is close, edit it and `approve`; if a review finding later concerns the spec,

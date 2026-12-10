@@ -1,17 +1,19 @@
 // Package version reports the build version of the democratic-csi binaries.
 //
 // Release builds set Version, Commit and Date with -ldflags "-X"; development builds fall
-// back to the module and VCS data embedded by the Go toolchain.
+// back to the module and VCS data embedded by the Go toolchain. Versions are reported without
+// a "v" prefix (ADR 0017), whatever their source.
 package version
 
 import (
 	"fmt"
 	"runtime"
 	"runtime/debug"
+	"strings"
 )
 
 // Version, Commit and Date are overridden at link time by release builds, for example
-// -ldflags "-X github.com/Supporterino/tarn/internal/version.Version=v0.1.0".
+// -ldflags "-X github.com/Supporterino/tarn/internal/version.Version=0.1.0".
 var (
 	Version = "dev"
 	Commit  = ""
@@ -30,7 +32,7 @@ type Info struct {
 // Get returns the build information of the running binary.
 func Get() Info {
 	info := Info{
-		Version:   Version,
+		Version:   strings.TrimPrefix(Version, "v"),
 		Commit:    Commit,
 		Date:      Date,
 		GoVersion: runtime.Version(),
@@ -45,7 +47,7 @@ func Get() Info {
 // fillFromBuildInfo fills the fields that link-time flags left empty from bi.
 func fillFromBuildInfo(info *Info, bi *debug.BuildInfo) {
 	if info.Version == "dev" && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		info.Version = bi.Main.Version
+		info.Version = strings.TrimPrefix(bi.Main.Version, "v")
 	}
 	for _, s := range bi.Settings {
 		switch s.Key {

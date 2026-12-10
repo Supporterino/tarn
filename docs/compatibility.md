@@ -4,7 +4,7 @@ Tarn is a drop-in replacement for democratic-csi `next` at commit `8797b2c` (ups
 An operator must be able to change only the image (`democraticcsi/democratic-csi` →
 `ghcr.io/supporterino/tarn`) of an existing Helm release and keep every existing volume,
 snapshot and StorageClass working. Which names are Tarn and which stay democratic-csi is decided
-in ADR 0015; the versioning promise (parity until `v1.0.0`, opt-in features after) is there too.
+in ADR 0015; the versioning promise (parity until `1.0.0`, opt-in features after) is there too.
 
 Everything on this page is a requirement. A request that changes any of it must say so in its
 proposal, and the change needs an ADR in `docs/decisions/`. Where the port deliberately breaks

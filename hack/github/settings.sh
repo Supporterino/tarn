@@ -58,18 +58,19 @@ api -X PUT "repos/$REPO/actions/permissions/workflow" --input - >/dev/null <<JSO
 { "default_workflow_permissions": "read", "can_approve_pull_request_reviews": false }
 JSON
 
-step "labels (used by .github/release.yml and the issue templates)"
+step "labels (used by the issue templates, the changelog check and the release PR)"
 label() { gh label create "$1" --repo "$REPO" --color "$2" --description "$3" --force >/dev/null; }
 label bug             D9822B "Something works wrong or differently from democratic-csi"
-label enhancement     6FA37A "New feature or improvement (opt-in after v1.0.0)"
+label enhancement     6FA37A "New feature or improvement (opt-in after 1.0.0)"
 label compatibility   1F3A4D "Behaviour differs from democratic-csi 1.9.5"
 label breaking        B60205 "Changes behaviour of an existing config (needs an ADR and a major version)"
 label dependencies    4A5560 "Dependency updates"
 label documentation   CFE3EA "Docs only"
 label security        B60205 "Security-relevant change"
-label skip-changelog  EDEDED "Leave out of the generated release notes"
+label skip-changelog  EDEDED "No change file needed: users will not notice this change"
 label "good first issue" 7057FF "Small, well-scoped, good for newcomers"
 label "help wanted"   008672 "Extra attention is wanted"
+label release       1F3A4D "The release PR (opened by the release workflow)"
 for area in controller node zfs truenas synology clients windows image loomwright; do
   label "area/$area" C5DEF5 "Touches the $area area"
 done
@@ -94,7 +95,7 @@ ruleset=$(cat <<JSON
         "allowed_merge_methods": ["squash"] } },
     { "type": "required_status_checks", "parameters": {
         "strict_required_status_checks_policy": false,
-        "required_status_checks": [ { "context": "check" } ] } }
+        "required_status_checks": [ { "context": "check" }, { "context": "changelog" } ] } }
   ]
 }
 JSON

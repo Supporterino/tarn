@@ -22,6 +22,8 @@ not change for users), `docs/toolchain.md` (versions and the dependency allow-li
 | Integration tests (Linux, root) | `task test:integration` |
 | Build all commands | `task build` (into `bin/`); all platforms: `task build:cross` |
 | Vulnerability scan | `task vuln` |
+| Add a change file | `task changelog:new` (or write the YAML by hand, `docs/releasing.md`) |
+| Preview the next release | `task release:preview` |
 
 ## Layout
 
@@ -35,6 +37,8 @@ not change for users), `docs/toolchain.md` (versions and the dependency allow-li
 | `test/sanity/` | in-process csi-sanity suites |
 | `hack/golden/` | generator for golden files from upstream JavaScript |
 | `hack/github/` | GitHub repository settings as code (`task github:settings`) |
+| `hack/release/` | release scripts (next version, release PR, tag, change-file check) |
+| `.changes/` | changie change files; `unreleased/` holds what the next release ships |
 | `build/` | Dockerfiles and host wrappers (from request 25) |
 | `brand/` | name, voice, logo and colours |
 | `docs/requests/` | the Loomwright requests, in order (`docs/roadmap.md`) |
@@ -73,6 +77,9 @@ not change for users), `docs/toolchain.md` (versions and the dependency allow-li
   caches are passed in.
 - **Secrets** (passwords, CHAP secrets, API keys, private keys) never reach logs or error
   messages.
+- **Every user-visible change adds one change file** in `.changes/unreleased/` (kind + one
+  user-facing sentence, format in `docs/releasing.md`). Never edit `CHANGELOG.md` or
+  `.changes/<version>.md`, never create tags, never touch `release/next`. Versions have no `v`.
 - A new architectural decision gets an ADR: next number in `docs/decisions/` and a row in its
   README.
 - When a request finishes a driver or building block, update its row in `docs/driver-matrix.md`

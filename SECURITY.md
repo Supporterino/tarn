@@ -14,7 +14,7 @@ within 30 days.
 
 ## Supported versions
 
-Until `v1.0.0`, only the latest release receives fixes. After `v1.0.0`, the latest minor release
+Until `1.0.0`, only the latest release receives fixes. After `1.0.0`, the latest minor release
 of the current major version does.
 
 ## Scope

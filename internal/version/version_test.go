@@ -14,10 +14,16 @@ func TestFillFromBuildInfo(t *testing.T) {
 		want Info
 	}{
 		{
-			name: "module version replaces dev",
+			name: "module version replaces dev without its v prefix",
 			in:   Info{Version: "dev"},
-			bi:   debug.BuildInfo{Main: debug.Module{Version: "v2.0.0"}},
-			want: Info{Version: "v2.0.0"},
+			bi:   debug.BuildInfo{Main: debug.Module{Version: "v0.3.0"}},
+			want: Info{Version: "0.3.0"},
+		},
+		{
+			name: "pseudo-version keeps its shape minus the v",
+			in:   Info{Version: "dev"},
+			bi:   debug.BuildInfo{Main: debug.Module{Version: "v0.0.0-20261210120000-abcdef123456"}},
+			want: Info{Version: "0.0.0-20261210120000-abcdef123456"},
 		},
 		{
 			name: "devel module version keeps dev",
@@ -56,9 +62,9 @@ func TestFillFromBuildInfo(t *testing.T) {
 }
 
 func TestInfoString(t *testing.T) {
-	i := Info{Version: "v2.0.0", Commit: "0123456789abcdef", GoVersion: "go1.27.5", Platform: "linux/amd64"}
+	i := Info{Version: "0.3.0", Commit: "0123456789abcdef", GoVersion: "go1.27.5", Platform: "linux/amd64"}
 	got := i.String()
-	want := "v2.0.0 (commit 0123456789ab, go1.27.5, linux/amd64)"
+	want := "0.3.0 (commit 0123456789ab, go1.27.5, linux/amd64)"
 	if got != want {
 		t.Errorf("Info.String() = %q, want %q", got, want)
 	}

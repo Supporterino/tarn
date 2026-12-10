@@ -32,12 +32,14 @@ as `TARN_*` (for example `TARN_LOG_FORMAT`, `TARN_INTEGRATION`).
 
 **Compatibility promise and versioning:**
 
-1. `v0.x` up to `v1.0.0` is the parity phase. Every release is a drop-in for democratic-csi
-   1.9.5 for the drivers it implements; `v1.0.0` is cut when the roadmap is done.
-2. After `v1.0.0`, new features are additive and opt-in (new config keys, new `TARN_*` settings,
+1. `0.x` up to `1.0.0` is the parity phase. Every release is a drop-in for democratic-csi
+   1.9.5 for the drivers it implements; `1.0.0` is cut when the roadmap is done.
+2. After `1.0.0`, new features are additive and opt-in (new config keys, new `TARN_*` settings,
    new driver names). An existing democratic-csi config keeps its exact behaviour.
 3. Anything that would change the behaviour of an existing config, or stop the image being a
    drop-in, needs an ADR, a major version, and a migration note in `docs/migration.md`.
+
+Versions carry no `v` prefix; how they are chosen and released is ADR 0017.
 
 ## Consequences
 

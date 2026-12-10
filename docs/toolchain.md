@@ -11,14 +11,15 @@ same change that bumps a version.
 | golangci-lint | v2.16.0 | Config in `.golangci.yml` (v2 format). Loomwright's lint gate is `golangci-lint run`. |
 | Task | v3.55.0 | Task runner, `Taskfile.yml` (schema version 3). `task --list` shows every task. |
 | govulncheck | v1.10.0 (`golang.org/x/vuln`) | `task vuln` |
-| goreleaser | v2.20.5 | Added by request 25. |
+| changie | v1.27.0 | Change files and `CHANGELOG.md` (ADR 0017); `task tools` installs it. |
+| goreleaser | v2.20.5 | Added by request 25; builds from tags without a `v` prefix. |
 | csi-sanity | `github.com/kubernetes-csi/csi-test/v5` v5.6.0, used as a library from tests | No separate binary. |
 
 Install on macOS:
 
 ```bash
 brew install go go-task           # check versions match the table
-task tools                        # golangci-lint and govulncheck at the pinned versions
+task tools                        # golangci-lint, govulncheck and changie at the pinned versions
 ```
 
 The Loomwright Go gates run `gofmt -l .`, `golangci-lint run`, `go vet ./...` and

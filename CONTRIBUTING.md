@@ -22,6 +22,8 @@ task check    # what CI runs: gofmt, go vet, golangci-lint, go test -race
 task build    # bin/tarn
 ```
 
+Releases are cut by merging the release PR; see [docs/releasing.md](docs/releasing.md).
+
 Unit tests never run real storage tools, need root or reach the network; see
 [docs/testing.md](docs/testing.md). Integration tests run with `task test:integration` on Linux
 as root.
@@ -36,7 +38,9 @@ changes are just as welcome and follow the same rules.
   function (`reference/democratic-csi/...`).
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/), scoped by area:
   `feat(config): …`, `fix(node): …`, `docs(compat): …`.
-- Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything users notice.
+- Add a change file for anything users notice: `task changelog:new` (format and kinds in
+  [docs/releasing.md](docs/releasing.md)). `CHANGELOG.md` is generated, never edited. Changes
+  users never notice get the `skip-changelog` label instead.
 - Never edit `reference/`.
 
 ## Repository settings
@@ -44,7 +48,7 @@ changes are just as welcome and follow the same rules.
 The GitHub settings (description, topics, merge rules, labels, security features, the
 default-branch ruleset) are kept as code in `hack/github/settings.sh`. Maintainers apply changes
 with `task github:settings`. Admins bypass the ruleset, so changes landed with Loomwright can be
-pushed to `main` directly; everyone else goes through a squash-merged PR with a green `check`.
+pushed to `main` directly; everyone else goes through a squash-merged PR with green `check` and `changelog` checks.
 
 ## Licence
 

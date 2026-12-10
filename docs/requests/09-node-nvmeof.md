@@ -54,6 +54,9 @@ Project rules for this port:
 - Split tasks by package and give every task `repo: "."`, `deps` and `touches`, so tasks in
   independent packages run in parallel and tasks in one package run in order.
 - Only add modules from the allow-list in `docs/toolchain.md`.
-- The last task updates this request's row in `docs/roadmap.md` (and `docs/driver-matrix.md`
-  where a driver or building block changes status).
+- The last task adds one change file `.changes/unreleased/<Kind>-<YYYYMMDD>-<HHMMSS>.yaml`
+  (kind `Added` for newly ported behaviour unless the request says otherwise, one user-facing
+  sentence; format in `docs/releasing.md`) and updates this request's row in `docs/roadmap.md`
+  (and `docs/driver-matrix.md` where a driver or building block changes status). Never edit
+  `CHANGELOG.md`, create tags or set a version anywhere.
 - Never edit anything under `reference/`.
