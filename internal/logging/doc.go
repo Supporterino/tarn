@@ -5,5 +5,5 @@
 //   - src/utils/logger.js
 //   - bin/democratic-csi (request redaction)
 //
-// Status: levels and handlers implemented (request 01); request redaction lands with request 02.
+// Status: levels, handlers (request 01) and request redaction (request 02) implemented.
 package logging
