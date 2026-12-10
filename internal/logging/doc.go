@@ -5,5 +5,5 @@
 //   - src/utils/logger.js
 //   - bin/democratic-csi (request redaction)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: levels and handlers implemented (request 01); request redaction lands with request 02.
 package logging
