@@ -16,7 +16,7 @@ name generation, and the improved concurrency logic from upstream #504. Wire the
   - NFS: `nfs.shareStrategy: setDatasetProperties` with `nfs.shareStrategySetDatasetProperties.properties` (Handlebars values), `nfs.shareHost`, resulting `volume_context` (`node_attach_driver: nfs`, `server`, `share`).
   - SMB: `smb.shareStrategy: setDatasetProperties`, `generateSmbShareName`, `smb.shareHost`, `volume_context` (`node_attach_driver: smb`, `server`, `share`).
   - Delete and expand hooks for both (unset properties, no-op expand).
-  - Concurrency improvements from upstream #504 as they apply to these drivers (serialised share mutations per server).
+  - Concurrency from upstream #504: share mutations that rewrite server-wide config are serialised with `oplock.Locker.Lock` on key `zfs-generic:<sshConnection.host>:<tool>` (not an in-process mutex), so the rule also holds across controller replicas with the `kubernetes` lock backend (ADR 0016).
   - Mark `zfs-generic-nfs` and `zfs-generic-smb` as implemented in `driver.New`.
 - **out-of-scope**:
   - iSCSI and NVMe-oF (requests 12, 13).

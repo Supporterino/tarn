@@ -10,8 +10,10 @@ All notable changes to Tarn are listed here. The format follows
 
 - Project structure for the Go port of democratic-csi: package layout, Taskfile, linting and CI.
 - Design documents: architecture, compatibility contract, driver matrix, toolchain, testing, ADRs
-  0001–0015.
-- 26 Loomwright requests that deliver the port (`docs/requests/`, `docs/roadmap.md`).
+  0001–0016.
+- 27 Loomwright requests that deliver the port (`docs/requests/`, `docs/roadmap.md`).
+- Design for multiple controller replicas: Lease-backed operation locks and stateless page
+  tokens (ADR 0016, request 27).
 - Read-only snapshot of democratic-csi `next` @ `8797b2c` in `reference/`.
 - Golden test vectors generated from upstream (config expansion, volume id hashing, Handlebars).
 - Tarn brand: name, voice, logo and colours (`brand/`).

@@ -15,11 +15,13 @@ guide from the Node.js images, and verify the compatibility contract end to end.
   - A cross-version test: volumes created by the upstream image are staged, expanded, snapshotted and deleted by the port, and the reverse (zfs-generic-nfs and zfs-generic-iscsi at minimum).
   - User docs in `docs/user/` (Tarn voice and naming per `brand/BRAND.md`): installation with the upstream Helm chart and the Tarn image, driver configuration reference generated from the typed option structs, node preparation (from upstream README), troubleshooting.
   - `docs/migration.md`: switching an existing democratic-csi release to the Tarn image (only `image.repository`/`tag` change), rollback to the upstream image, the intentional differences.
+  - `docs/user/high-availability.md`: running the controller with `controller.replicaCount` > 1 on the upstream chart, the lock backend settings, and what a replica crash means for in-flight operations.
   - Close-out: every row in `docs/roadmap.md` and `docs/driver-matrix.md` is `done`, `reference/` removal is proposed as a separate commit, ADR statuses reviewed.
 - **out-of-scope**:
   - New features beyond parity.
 - **verification**:
   - The integration workflow passes for at least local-hostpath, zfs-local, zfs-generic (nfs, iscsi, nvmeof) and one TrueNAS API config.
+  - Multi-replica test (ADR 0016): two controller replicas with leader-elected sidecars and `tarn.controller.locking.backend: kubernetes`; concurrent DeleteVolume and CreateSnapshot on one volume sent to different replicas → exactly one proceeds, the other gets `ABORTED`; killing a replica mid-operation frees its locks after the lease duration.
   - Cross-version test passes.
   - Docs build or lint cleanly (markdown link check).
   - `task check` passes.

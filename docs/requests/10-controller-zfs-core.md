@@ -20,7 +20,7 @@ DeleteSnapshot, ValidateVolumeCapabilities and Probe.
   - DeleteVolume: `_private.csi.volume.deleteStrategy` (`retain` returns success without touching storage), `DeleteShare`, deferred destroy of the origin snapshot when it is a `volume-source-for-*` snapshot, recursive destroy rules, not-found is success.
   - ControllerExpandVolume: quota/refquota/reservation or volsize, `ShareBackend.ExpandVolume`, `node_expansion_required` rules.
   - Snapshots: CreateSnapshot as zfs snapshot with `csi_snapshot_name` / `csi_snapshot_source_volume_id`, or detached (send/receive into `detachedSnapshotsDatasetParentName`) when the `detachedSnapshots` parameter is set; snapshot id formats exactly as upstream; DeleteSnapshot; ListSnapshots by id, by source volume, paginated.
-  - ListVolumes / ListSnapshots pagination with upstream's token format and the shared cache.
+  - ListVolumes / ListSnapshots pagination with stateless cursor tokens (ADR 0016): entries sorted by id, `next_token` an opaque, versioned encoding of the last returned id, so any controller replica can serve the next page; a malformed token → `codes.Aborted` `invalid starting_token: <token>` as upstream.
   - GetCapacity (`available` of the parent dataset), ControllerGetVolume (with `VOLUME_CONDITION` when advertised), ValidateVolumeCapabilities, Probe (zfs reachable).
   - Controller capability defaults per upstream constructor.
 - **out-of-scope**:

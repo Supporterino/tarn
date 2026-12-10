@@ -20,3 +20,4 @@ number and adds a row here in the same change.
 | [0013](0013-container-image.md) | A drop-in container image |
 | [0014](0014-loomwright-workflow.md) | One request per change, upstream as an in-repo reference |
 | [0015](0015-tarn-identity-and-legacy-identifiers.md) | Tarn identity, legacy identifiers and the compatibility promise |
+| [0016](0016-multi-replica-controllers.md) | Multiple controller replicas: Lease-backed locks, stateless pagination |

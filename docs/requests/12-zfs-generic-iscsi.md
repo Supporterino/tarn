@@ -16,6 +16,7 @@ Pacemaker cluster with the `pcs` strategy (upstream PR #464), with `iscsi.nameTe
   - `volume_context`: `node_attach_driver: iscsi`, `portal`, `portals`, `interface`, `iqn`, `lun`.
   - DeleteShare: remove LUN, target, backstore (targetCli) / pcs resources, idempotent when gone.
   - ExpandVolume: refresh the backstore size so initiators see the new size.
+  - Every `targetcli` and `pcs` invocation runs under `oplock.Locker.Lock` keys `zfs-generic:<host>:targetcli` / `zfs-generic:<host>:pcs` (upstream's `targetCliMutex`, `pcsMutex`), so two controller replicas never rewrite the LIO or Pacemaker config at once (ADR 0016).
   - Mark `zfs-generic-iscsi` implemented.
 - **out-of-scope**:
   - SCST or other targets upstream does not support.

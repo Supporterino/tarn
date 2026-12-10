@@ -122,8 +122,9 @@ The interceptor chain in `internal/server`, outermost first, mirrors `requestHan
    `handler error` line. Redaction: every request field whose name contains `secret` is replaced
    by `redacted` (upstream rule), and fields marked `csi_secret` in the CSI proto are stripped
    (`csi-lib-utils/protosanitizer`).
-3. **oplock** – keys from `oplock.KeysFor(method, req)`; any key in flight → `codes.Aborted`
-   with upstream's message. Keys are released when the handler returns.
+3. **oplock** – keys from `oplock.KeysFor(method, req)`, taken with `Locker.TryLock`; any key
+   in flight (in this process or, with the `kubernetes` backend, in another controller replica)
+   → `codes.Aborted` with upstream's message. Keys are released when the handler returns.
 4. **volume context cache** – before NodeStage/NodePublish and after CreateVolume, record
    `volume_context` in the memory cache (upstream does this for csi-sanity and Windows).
 5. **handler** – the driver method.
@@ -132,6 +133,24 @@ The interceptor chain in `internal/server`, outermost first, mirrors `requestHan
 
 Every handler receives the gRPC `ctx`; deadlines and cancellation propagate to every command,
 ssh session and API call.
+
+## Multiple controller replicas
+
+The controller may run with several replicas (ADR 0016). Upstream keeps its operation lock, the
+zfs-generic tool mutexes and the pagination cache in process memory; Tarn moves the first two
+behind `oplock.Locker` and makes pagination stateless:
+
+- `oplock.Locker` has a `memory` backend (upstream behaviour) and a `kubernetes` backend that
+  holds each key as a Lease in the controller's namespace. `tarn.controller.locking.backend:
+  auto` picks Leases when running in a cluster with the RBAC for them (the upstream chart has
+  it), else memory.
+- zfs-generic serialises `targetcli`, `nvmetcli`, `spdkcli` and `pcs` with
+  `Locker.Lock("zfs-generic:<host>:<tool>")`, never with a process mutex.
+- `ListVolumes`/`ListSnapshots` tokens are cursors (the last id), not cache references.
+- Everything else in the controller is stateless or a per-process cache of values that can be
+  recomputed (TrueNAS version, max zvol name length, connections).
+
+The node plugin is one process per node and keeps the `memory` backend.
 
 ## Running programs
 

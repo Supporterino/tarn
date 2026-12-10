@@ -1,6 +1,6 @@
 # Roadmap
 
-Tarn is delivered as 26 Loomwright changes, one per request file in
+Tarn is delivered as 27 Loomwright changes, one per request file in
 [`docs/requests/`](requests/). Run them **in order**: each request lists the requests it depends
 on, and Loomwright runs one change at a time (a second approved change queues behind the
 active one). How to run one: [docs/loomwright.md](loomwright.md).
@@ -13,6 +13,7 @@ contract holds, and csi-sanity passes for every driver that has a fake or real b
 | 01 | [cli-config-logging](requests/01-cli-config-logging.md) | — | flags and env, config loader with upstream expansion, slog logging | planned |
 | 02 | [grpc-server-identity](requests/02-grpc-server-identity.md) | 01 | gRPC server, interceptors, operation lock, driver factory with all 34 names, Identity, csi-sanity harness | planned |
 | 03 | [driver-base](requests/03-driver-base.md) | 02 | `CsiBaseDriver` equivalent, volume ids, Handlebars, volume context lookup, Kubernetes PV lookup | planned |
+| 27 | [oplock-kubernetes-leases](requests/27-oplock-kubernetes-leases.md) | 02, 03 | Lease-backed operation locks for multiple controller replicas (ADR 0016); run it right after 03 | planned |
 | 04 | [command-runner-ssh](requests/04-command-runner-ssh.md) | 01 | `command.Runner` (local, fake), pooled ssh runner, sudo | planned |
 | 05 | [zfs-cli-client](requests/05-zfs-cli-client.md) | 04 | `zfs`/`zpool` client (Zetabyte) and in-memory fake ZFS | planned |
 | 06 | [mounter-filesystem](requests/06-mounter-filesystem.md) | 04 | mount table, bind, format, fsck, resize, stats | planned |
@@ -36,6 +37,9 @@ contract holds, and csi-sanity passes for every driver that has a fake or real b
 | 24 | [tools](requests/24-tools.md) | 03 | `cmd/liveness-probe`, `cmd/k8s-csi-cleaner` | planned |
 | 25 | [images-release](requests/25-images-release.md) | 22 | Linux and Windows images, host wrappers, goreleaser, release workflow | planned |
 | 26 | [sanity-ci-docs](requests/26-sanity-ci-docs.md) | 25 | integration CI, user docs, migration guide, parity sign-off | planned |
+
+Request 27 is numbered last because it was added later, but it belongs right after 03 (the
+table lists it there).
 
 Parallel tracks, if you want to interleave: 04→05→10 (ZFS) and 06→07→08→09 (node) only meet at
 11. 15 only needs 03. Loomwright still runs one change at a time, so "parallel" here only means

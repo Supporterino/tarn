@@ -14,6 +14,7 @@ target via `nvmetcli` or through SPDK via `spdkcli`, with `nvmeof.nameTemplate`,
   - `ShareBackend` for nvmeof: `nvmeof.shareStrategy` `nvmetCli` (`shareStrategyNvmetCli.{basename, ports, subsystem.attributes, sudoEnabled}`) and `spdkCli` (`shareStrategySpdkCli.{basename, spdkcliPath, configPath, bdev.type, bdev.attributes, subsystem.attributes, listeners, sudoEnabled}`), plus `nvmeof.ports` and `nvmeof.transports`, as upstream reads them.
   - Subsystem NQN and asset naming from `nameTemplate` or the volume id; `volume_context`: `node_attach_driver: nvmeof`, `nqn`, `nsid`, `transport`, `transports`.
   - Delete and expand (namespace resize / revalidate).
+  - Every `nvmetcli` and `spdkcli` invocation runs under `oplock.Locker.Lock` keys `zfs-generic:<host>:nvmetcli` / `zfs-generic:<host>:spdkcli` (upstream's `nvmetCliMutex`, `spdkCliMutex`; ADR 0016).
   - Mark `zfs-generic-nvmeof` implemented.
 - **out-of-scope**:
   - NVMe-oF authentication (DH-HMAC-CHAP) unless upstream implements it.

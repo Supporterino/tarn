@@ -40,7 +40,7 @@ opt-in and never change how an existing config behaves (ADR 0015).
 | [ARCHITECTURE.md](ARCHITECTURE.md) | design and package responsibilities |
 | [docs/compatibility.md](docs/compatibility.md) | the drop-in contract |
 | [docs/driver-matrix.md](docs/driver-matrix.md) | every upstream driver → Go package → request |
-| [docs/roadmap.md](docs/roadmap.md) | the 26 requests, order and status |
+| [docs/roadmap.md](docs/roadmap.md) | the 27 requests, order and status |
 | [docs/loomwright.md](docs/loomwright.md) | developing with the [Loomwright](https://github.com/Supporterino/Loomwright) factory |
 | [docs/toolchain.md](docs/toolchain.md) | versions and the dependency allow-list |
 | [docs/testing.md](docs/testing.md) | test layers |

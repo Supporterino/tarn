@@ -14,6 +14,7 @@ TrueNAS middleware calls only (no ssh), for the eight `freenas-api-{nfs,smb,iscs
 - **scope**:
   - `internal/driver/truenas` API controller: CreateVolume (empty, from snapshot via `CloneCreate`, from volume, detached variants via `ReplicationRunOnetime` + job waiting), DeleteVolume (with `retain`), ControllerExpandVolume, GetCapacity, ControllerGetVolume, ListVolumes, ListSnapshots, CreateSnapshot (including detached), DeleteSnapshot, ValidateVolumeCapabilities, Probe; `getMinimumVolumeSize`, `getMaxZvolNameLength`; permissions via `FilesystemSetperm`/`FilesystemChown`.
   - Same ZFS user properties and id formats as the ssh drivers, so a volume created by one is manageable by the other (upstream property constants are duplicated in `api.js`; the port shares one set).
+  - ListVolumes / ListSnapshots use the stateless cursor tokens from request 10 (ADR 0016), not upstream's in-memory result cache.
   - Mark the eight names implemented.
 - **out-of-scope**:
   - Anything that needs ssh.

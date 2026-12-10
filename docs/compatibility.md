@@ -84,6 +84,8 @@ Source: `bin/democratic-csi`, `src/utils/general.js` (`expandenv`).
      expanded string is kept (`"007"` stays a string because JSON forbids leading zeros).
   The golden file `internal/config/testdata/expandenv-golden.json` is generated from upstream
   code and is the test oracle.
+- New Tarn-only settings live under a top-level `tarn` key, which upstream ignores (so a config
+  stays usable with the upstream image). The first one is `tarn.controller.locking` (ADR 0016).
 - Unknown keys are ignored. Every file in `examples/*.yaml` (driver configs) and
   `ci/configs/**/*.yaml` must load and select its driver.
 - Top-level keys in use: `driver`, `instance_id`, `service`, `csi`, `node`, `zfs`,
@@ -131,7 +133,8 @@ That is 34 names. A recognised name whose implementation has not landed yet fail
   volume id validation messages); elsewhere, clearer is fine.
 - Operation lock keys (`src/utils/general.js` `lockKeysFromRequest`): `create_volume_name_<name>`,
   `volume_id_<id>`, `create_snapshot_name_<name>` + `volume_id_<source>`,
-  `snapshot_id_<id>`. Lock scope is the process, as upstream.
+  `snapshot_id_<id>`. Lock scope is the process, as upstream, with the `memory` backend; with
+  the `kubernetes` backend (ADR 0016) the same keys are held across controller replicas.
 
 ### Volume ids
 
@@ -246,3 +249,4 @@ port node and the reverse.
 | `bin/k8s-csi-cleaner` interactive `prompt` only | Same prompt, plus `--yes`/`--dry-run` flags and the same env vars | Scriptable. |
 | `GetPluginInfo.vendor_version` is the democratic-csi version | Tarn's version, with `manifest` entries `product: tarn`, `compatible_with: democratic-csi 1.9.5` | Honest reporting; nothing upstream reads it. |
 | `DEMOCRATIC_CSI_*` env vars only | Also `TARN_*` aliases; new settings are `TARN_*` only | ADR 0015. |
+| Operation lock, zfs-generic tool mutexes and pagination cache in process memory (one controller replica only) | `oplock.Locker` with `memory` or Lease-backed `kubernetes` backend (`tarn.controller.locking.backend`, default `auto`); stateless cursor page tokens | Safe multiple controller replicas (ADR 0016). Page tokens are opaque per the CSI spec and upstream's were process-local, so nothing persisted depends on them. |
