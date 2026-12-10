@@ -5,5 +5,5 @@
 //   - bin/democratic-csi (config parsing, traverse/expandenv)
 //   - src/utils/general.js (expandenv)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: implemented in request 01.
 package config
