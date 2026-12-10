@@ -33,8 +33,8 @@
 
   "gates": {
     "maxRetries": 3,
-    // Gate type -> script/target name looked up in package.json, Makefile, justfile, Taskfile.
-    "scripts": { "format": "format:check", "lint": "lint", "types": "typecheck", "test": "test", "testAffected": "test:affected" },
+    // Empty on purpose: use the Go profile's scoped gates, not Taskfile tasks (docs/loomwright.md).
+    "scripts": {},
     // Repo name -> gate type -> literal command; wins over scripts and profile defaults.
     "overrides": {},
     // Detected stack gates: iOS compile and generated-artifact drift. Edit or remove freely.
@@ -72,7 +72,7 @@
   "commits": { "style": "conventional", "scopes": false },
   // Agent-raised clarification during design, the reviewer loop and the no-spec quick task.
   // reviewRounds > 1 re-reviews every touched repo after a fix round until a pass is clean.
-  "workflow": { "refine": true, "clarifyRounds": 2, "reviewRounds": 1, "rewords": false, "quick": { "enabled": true, "branchPrefix": "task/" } },
+  "workflow": { "refine": true, "clarifyRounds": 2, "reviewRounds": 2, "rewords": false, "quick": { "enabled": true, "branchPrefix": "task/" } },
   // Detect release-please, goreleaser, changesets and forge CI (read-only).
   "release": { "detect": true },
 
