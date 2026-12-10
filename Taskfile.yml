@@ -54,8 +54,8 @@ tasks:
     desc: Fail when a file needs gofmt
     silent: true
     cmds:
-      - |
-        out="$(gofmt -l .)"
+      - | # skip dot directories (.factory/cache holds Loomwright's Go module cache) and reference/
+        out="$(find . -name '*.go' -not -path './.*' -not -path './reference/*' -print0 | xargs -0 gofmt -l)"
         if [ -n "$out" ]; then echo "needs gofmt:"; echo "$out"; exit 1; fi
 
   vet:

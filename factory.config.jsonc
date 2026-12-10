@@ -36,7 +36,9 @@
     // Empty on purpose: use the Go profile's scoped gates, not Taskfile tasks (docs/loomwright.md).
     "scripts": {},
     // Repo name -> gate type -> literal command; wins over scripts and profile defaults.
-    "overrides": {},
+    // format: the Go profile's `gofmt -l .` walks .factory/cache/go/mod (the factory's module
+    // cache lives in the repo); check every Go file outside dot directories and reference/.
+    "overrides": { "tarn": { "format": "out=\"$(find . -name '*.go' -not -path './.*' -not -path './reference/*' -print0 | xargs -0 gofmt -l)\"; [ -z \"$out\" ] || { echo \"needs gofmt:\"; echo \"$out\"; exit 1; }" } },
     // Detected stack gates: iOS compile and generated-artifact drift. Edit or remove freely.
     "extra": []
   },

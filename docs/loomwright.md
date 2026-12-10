@@ -61,8 +61,12 @@ loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, al
 git push               # Loomwright never pushes
 ```
 
-`doctor` must list these gates, all with source `(profile)`: `gofmt -l .`, `golangci-lint run`,
-`go vet ./...`, `go test -race ./...` (per task it scopes them to the changed packages). A model
+`doctor` must list `golangci-lint run`, `go vet ./...` and `go test -race ./...` with source
+`(profile)` (per task it scopes them to the changed packages), and the format gate with source
+`(override)`. The override exists because Loomwright keeps Go's module cache in
+`.factory/cache/go/mod`, and the profile's `gofmt -l .` walks into it and reports third-party
+files; the override checks every `.go` file outside dot directories and `reference/`
+(`task fmt:check` runs the same command). A model
 reported as "not available to opencode" means the provider credentials are missing: export
 `ANTHROPIC_API_KEY` or run `opencode auth login`.
 
