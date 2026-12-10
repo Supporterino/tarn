@@ -225,7 +225,15 @@ port node and the reverse.
   maps between info and debug, `silly` below debug.
 - The request/response lines keep upstream wording (`new request - driver: … method: …`,
   `new response - …`, `handler error - …`) so existing log searches keep working. Output format is
-  JSON lines by default (upstream: winston JSON); a text handler is available for development.
+  JSON lines by default (upstream: winston JSON); a text handler is available for development
+  with `TARN_LOG_FORMAT=text` (Tarn-only, no `DEMOCRATIC_CSI_` alias; ADR 0010, ADR 0015).
+- JSON records carry the fields `timestamp` (UTC, `2006-01-02T15:04:05.000Z`, like JavaScript
+  `Date.toISOString()`), `level` (the upstream level name) and `message`, plus winston's
+  `defaultMeta` `service: democratic-csi` and `host: <hostname>`, which the published upstream
+  image (`NODE_ENV=production`) emits. Tarn adds `product: tarn`. These names are kept so
+  field-based log queries keep working.
+- The start-up line keeps upstream wording (`starting csi server - …`), with `node version`
+  read as `go version`.
 - Secrets never appear in logs (see `ARCHITECTURE.md`, request path).
 
 ## 9. Container image

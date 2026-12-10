@@ -10,7 +10,7 @@ contract holds, and csi-sanity passes for every driver that has a fake or real b
 
 | # | Request | Depends on | Delivers | Status |
 | --- | --- | --- | --- | --- |
-| 01 | [cli-config-logging](requests/01-cli-config-logging.md) | — | flags and env, config loader with upstream expansion, slog logging | planned |
+| 01 | [cli-config-logging](requests/01-cli-config-logging.md) | — | flags and env, config loader with upstream expansion, slog logging | done |
 | 02 | [grpc-server-identity](requests/02-grpc-server-identity.md) | 01 | gRPC server, interceptors, operation lock, driver factory with all 34 names, Identity, csi-sanity harness | planned |
 | 03 | [driver-base](requests/03-driver-base.md) | 02 | `CsiBaseDriver` equivalent, volume ids, Handlebars, volume context lookup, Kubernetes PV lookup | planned |
 | 27 | [oplock-kubernetes-leases](requests/27-oplock-kubernetes-leases.md) | 02, 03 | Lease-backed operation locks for multiple controller replicas (ADR 0016); run it right after 03 | planned |

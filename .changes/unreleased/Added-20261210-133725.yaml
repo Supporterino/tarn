@@ -1,0 +1,3 @@
+kind: Added
+body: "Tarn accepts democratic-csi's command-line flags and DEMOCRATIC_CSI_* (or TARN_*) environment variables, loads driver configs with upstream's ${VAR} expansion, and logs in upstream's JSON format (set TARN_LOG_FORMAT=text for text)."
+time: 2026-12-10T13:37:25.000000+01:00
