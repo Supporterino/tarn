@@ -234,3 +234,17 @@ func TestScenarioRealPathOfTheConfigFile(t *testing.T) {
 		}
 	})
 }
+
+// Ported from bin/democratic-csi: traverse().forEach with this.update(v) walks the children of a
+// node replaced by a parsed object or array.
+func TestScenarioJSONCoercionNestedObject(t *testing.T) {
+	t.Run("Nested strings in a coerced object are coerced again", func(t *testing.T) {
+		env := map[string]string{"PORT": "443"}
+		cfg := loadString(t, `opts: '{"port":"443","list":["${PORT}","x"]}'`+"\n", env)
+		runGetCases(t, cfg, []getCase{
+			{"port", "opts.port", int64(443), true},
+			{"list0", "opts.list[0]", int64(443), true},
+			{"list1", "opts.list[1]", "x", true},
+		})
+	})
+}

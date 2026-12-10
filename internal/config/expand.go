@@ -46,7 +46,8 @@ func coerce(s string) (any, bool) {
 
 // normalise rebuilds v as the raw-tree types: map[string]any, []any, string, bool, int64,
 // float64 and nil. With expand set, strings are expanded and JSON-coerced; the coerced value is
-// normalised but never expanded again, as upstream's traverse does not revisit updated nodes.
+// normalised too, and when it is an object or array its children are expanded and coerced in turn:
+// upstream's traverse().forEach with this.update(v) (no stopHere) walks the replaced node's children.
 func normalise(v any, getenv func(string) string, expand bool) any {
 	switch v := v.(type) {
 	case map[string]any:
@@ -73,6 +74,10 @@ func normalise(v any, getenv func(string) string, expand bool) any {
 		}
 		s := expandenv(v, getenv)
 		if parsed, ok := coerce(s); ok {
+			switch parsed.(type) {
+			case map[string]any, []any:
+				return normalise(parsed, getenv, true)
+			}
 			return normalise(parsed, getenv, false)
 		}
 		return s

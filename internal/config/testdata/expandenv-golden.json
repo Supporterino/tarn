@@ -118,6 +118,41 @@
       "input": " 42 ",
       "expanded": " 42 ",
       "value": 42
+    },
+    {
+      "input": "{\"port\":\"443\"}",
+      "expanded": "{\"port\":\"443\"}",
+      "value": {
+        "port": 443
+      }
+    },
+    {
+      "input": "{\"a\":\"true\",\"b\":[\"${PORT}\",\"x\"]}",
+      "expanded": "{\"a\":\"true\",\"b\":[\"443\",\"x\"]}",
+      "value": {
+        "a": true,
+        "b": [
+          443,
+          "x"
+        ]
+      }
+    },
+    {
+      "input": "{\"o\":\"{\\\"n\\\":\\\"1\\\"}\"}",
+      "expanded": "{\"o\":\"{\\\"n\\\":\\\"1\\\"}\"}",
+      "value": {
+        "o": {
+          "n": 1
+        }
+      }
+    },
+    {
+      "input": "{\"h\":\"${HOST}\",\"u\":\"${UNSET}\"}",
+      "expanded": "{\"h\":\"truenas.local\",\"u\":\"\"}",
+      "value": {
+        "h": "truenas.local",
+        "u": ""
+      }
     }
   ]
 }

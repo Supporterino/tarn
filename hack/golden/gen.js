@@ -17,6 +17,8 @@ const out = tpls.map(t => ({template: t, context: {name: "pvc-1234", parameters:
 fs.writeFileSync("tmpl.json", JSON.stringify({generator:"node "+process.version+", handlebars@4.7.8 Handlebars.compile(template)(context)", vectors: out}, null, 2)+"\n");
 function expandenv(string, env) { return string.replace(/\$\{?[a-zA-Z_]+[a-zA-Z0-9_]*\}?/g, function (match) { match = match.replace(/[^A-Za-z0-9_]/g, ""); return env[match] || ""; }); }
 const env = {HOST:"truenas.local", PORT:"443", APIKEY:"1-abc", FLAG:"true", JSONOBJ:'{"a":1}', EMPTY:""};
-const strs = ["${HOST}","$HOST","https://${HOST}:${PORT}","${PORT}","${FLAG}","false","null","1e3","007","${JSONOBJ}","${UNSET}","pa$word","price: $5","${HOST","$HOST}","\"quoted\"","[1,2]","plain text","${EMPTY}","0x10"," 42 "];
-const exp = strs.map(s => { let v = expandenv(s, env); let parsed = v; try { parsed = JSON.parse(v); } catch(e) {} return {input: s, expanded: v, value: parsed}; });
+const strs = ["${HOST}","$HOST","https://${HOST}:${PORT}","${PORT}","${FLAG}","false","null","1e3","007","${JSONOBJ}","${UNSET}","pa$word","price: $5","${HOST","$HOST}","\"quoted\"","[1,2]","plain text","${EMPTY}","0x10"," 42 ",'{"port":"443"}','{"a":"true","b":["${PORT}","x"]}','{"o":"{\\"n\\":\\"1\\"}"}','{"h":"${HOST}","u":"${UNSET}"}'];
+// traverse(options).forEach with this.update(v) and no stopHere (bin/democratic-csi): a node replaced by an object or array has its children visited too.
+function coerceTree(v) { if (typeof v === "string") { v = expandenv(v, env); try { v = JSON.parse(v); } catch(e) {} } if (v !== null && typeof v === "object") { for (const k of Object.keys(v)) v[k] = coerceTree(v[k]); } return v; }
+const exp = strs.map(s => { let v = expandenv(s, env); return {input: s, expanded: v, value: coerceTree(s)}; });
 fs.writeFileSync("expandenv.json", JSON.stringify({generator:"upstream expandenv() from src/utils/general.js followed by JSON.parse fallback, as bin/democratic-csi applies to every string value of the config", env, vectors: exp}, null, 2)+"\n");

@@ -1,0 +1,3 @@
+kind: Fixed
+body: "Config strings that parse to a JSON object or array now have their nested strings expanded and coerced, as democratic-csi does."
+time: 2026-12-10T13:00:00.000000+01:00
