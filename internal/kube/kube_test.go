@@ -207,3 +207,11 @@ func TestGetPVC(t *testing.T) {
 		}
 	})
 }
+
+func TestNilClientReturnsError(t *testing.T) {
+	var c *Client
+	pv, err := c.FindPVByVolumeHandle(context.Background(), "d", "h")
+	if err == nil || pv != nil {
+		t.Errorf("(*Client)(nil).FindPVByVolumeHandle = %v, %v, want nil and an error", pv, err)
+	}
+}

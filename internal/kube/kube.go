@@ -2,6 +2,7 @@ package kube
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -51,6 +52,9 @@ func inCluster() (kubernetes.Interface, error) {
 // clientset returns the cached clientset, building it if needed. A factory
 // error is not cached, so the next call retries.
 func (c *Client) clientset() (kubernetes.Interface, error) {
+	if c == nil {
+		return nil, errors.New("kube: client is not configured")
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.cs != nil {

@@ -68,8 +68,12 @@ func (c *VolumeContextCache) Set(ctx context.Context, volumeID string, vc map[st
 	return nil
 }
 
-// Get returns a copy of the volume_context of volumeID, or nil, false when there is none.
+// Get returns a copy of the volume_context of volumeID, or nil, false when there is none. A nil
+// cache has none.
 func (c *VolumeContextCache) Get(volumeID string) (map[string]string, bool) {
+	if c == nil {
+		return nil, false
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	vc, ok := c.m[volumeID]

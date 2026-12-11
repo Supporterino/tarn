@@ -284,3 +284,10 @@ func TestDerivedVolumeContextPrivateFallback(t *testing.T) {
 		}
 	})
 }
+
+func TestVolumeContextCacheNilGet(t *testing.T) {
+	var c *base.VolumeContextCache
+	if vc, ok := c.Get("v1"); ok || vc != nil {
+		t.Errorf("(*VolumeContextCache)(nil).Get = %v, %v, want nil, false", vc, ok)
+	}
+}
