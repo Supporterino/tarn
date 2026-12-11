@@ -50,6 +50,8 @@ type Options struct {
 type held struct {
 	key, name string
 	lease     *coordinationv1.Lease // last known Lease; guarded by Locker.mu
+	cancel    context.CancelFunc    // stops the renewal goroutine; nil when none runs
+	done      chan struct{}         // closed when the renewal goroutine has exited
 	once      sync.Once
 }
 
@@ -62,9 +64,14 @@ type Locker struct {
 	log  *slog.Logger
 	obs  observations
 
-	mu   sync.Mutex
-	held map[string]*held // by key
+	mu       sync.Mutex
+	held     map[string]*held // by key
+	closed   bool
+	inflight sync.WaitGroup // acquisitions that have reserved a key but not finished
 }
+
+// errClosed is returned by TryLock and Lock after [Locker.Close]; it is not [oplock.ErrLocked].
+var errClosed = errors.New("operation lock: kubernetes locker is closed")
 
 var _ oplock.Locker = (*Locker)(nil)
 
@@ -129,6 +136,9 @@ func (l *Locker) Lock(ctx context.Context, key string) (func(), error) {
 		if err == nil {
 			return release, nil
 		}
+		if errors.Is(err, errClosed) {
+			return nil, err
+		}
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, fmt.Errorf("lock %q: %w", key, ctxErr)
 		}
@@ -149,22 +159,58 @@ func (l *Locker) Lock(ctx context.Context, key string) (func(), error) {
 func (l *Locker) acquire(ctx context.Context, key string) (*held, error) {
 	h := &held{key: key, name: LeaseName(l.opts.CSIName, key)}
 	l.mu.Lock()
+	if l.closed {
+		l.mu.Unlock()
+		return nil, errClosed
+	}
 	if _, ok := l.held[key]; ok {
 		l.mu.Unlock()
 		return nil, errHeld(key)
 	}
 	l.held[key] = h
+	l.inflight.Add(1)
 	l.mu.Unlock()
+	defer l.inflight.Done()
 
 	lease, err := l.acquireLease(ctx, h)
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	if err != nil {
 		delete(l.held, key)
+		l.mu.Unlock()
 		return nil, err
 	}
 	h.lease = lease
+	if l.closed {
+		// Close ran while we were acquiring: give the Lease back instead of renewing it.
+		l.mu.Unlock()
+		l.release(ctx, h)
+		return nil, errClosed
+	}
+	// The renewal outlives the request: it must not depend on ctx.
+	rctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	h.cancel, h.done = cancel, make(chan struct{})
+	l.mu.Unlock()
+	go l.renew(rctx, h)
 	return h, nil
+}
+
+// Close releases every key still held, waits for the renewal goroutines to exit and makes
+// later TryLock and Lock calls fail with an error that is not [oplock.ErrLocked]. It is safe to
+// call more than once.
+func (l *Locker) Close() {
+	l.mu.Lock()
+	l.closed = true
+	var live []*held
+	for _, h := range l.held {
+		if h.lease != nil {
+			live = append(live, h)
+		}
+	}
+	l.mu.Unlock()
+	for _, h := range live {
+		l.release(context.Background(), h)
+	}
+	l.inflight.Wait()
 }
 
 func errHeld(key string) error {
@@ -215,12 +261,16 @@ func (l *Locker) acquireLease(ctx context.Context, h *held) (*coordinationv1.Lea
 	return nil, errHeld(h.key)
 }
 
-// release deletes h's Lease, guarded by its UID and last known resourceVersion, and frees the
+// release stops h's renewal, deletes its Lease, guarded by its UID and last known resourceVersion, and frees the
 // key. ctx supplies values only: the delete runs under its own timeout so a cancelled request
 // still frees its keys. It is idempotent; a failed delete is logged and the Lease expires on its
 // own.
 func (l *Locker) release(ctx context.Context, h *held) {
 	h.once.Do(func() {
+		if h.cancel != nil {
+			h.cancel()
+			<-h.done
+		}
 		l.mu.Lock()
 		lease := h.lease
 		l.mu.Unlock()

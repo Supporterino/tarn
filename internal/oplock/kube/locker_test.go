@@ -517,6 +517,7 @@ func TestTryLockAllOrNothing(t *testing.T) {
 func TestTryLockConcurrentSameLocker(t *testing.T) {
 	cs := newStampingClientset()
 	l := newTestLocker(t, cs, "p1_u1")
+	t.Cleanup(l.Close) // stops the renewal of the key the winner holds
 	var wg sync.WaitGroup
 	var won atomic.Int32
 	for range 8 {
