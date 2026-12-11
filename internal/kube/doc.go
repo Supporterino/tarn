@@ -5,5 +5,6 @@
 //   - src/driver/index.js (getDerivedVolumeContext, getPersistentVolumeClaim)
 //   - bin/k8s-csi-cleaner
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: implemented in request 03 (lazy client, FindPVByVolumeHandle, GetPVC);
+// the k8s-csi-cleaner use comes later.
 package kube
