@@ -12,9 +12,9 @@ func TestGetMountFlagValue(t *testing.T) {
 		wantOK bool
 	}{
 		{"scenario: Last occurrence wins", []string{"username=a", "noatime", "username=b"}, "username", "b", true},
-		{"scenario: Truncated at second =", []string{"password=p=q"}, "password", "p", true},
-		{"scenario: Empty value", []string{"username="}, "username", "", true},
-		{"scenario: Absent", []string{"usernamex=1", "noatime"}, "username", "", false},
+		{"scenario: Value truncated at second equals sign", []string{"password=p=q"}, "password", "p", true},
+		{"scenario: Empty and absent values (empty)", []string{"username="}, "username", "", true},
+		{"scenario: Empty and absent values (absent)", []string{"usernamex=1", "noatime"}, "username", "", false},
 		{"nil flags", nil, "username", "", false},
 	}
 	for _, tc := range tests {

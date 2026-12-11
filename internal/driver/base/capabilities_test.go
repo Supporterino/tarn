@@ -153,12 +153,12 @@ func TestConfiguredCapabilities(t *testing.T) {
 			yaml: "service:\n  controller:\n    capabilities:\n      rpc: []\n  node:\n    capabilities:\n      rpc: []\n",
 		},
 		{
-			name:    "invalid controller capability",
+			name:    "scenario: Invalid capability name (controller)",
 			yaml:    "service:\n  controller:\n    capabilities:\n      rpc: [NOT_A_CAP]\n",
 			wantErr: []string{"NOT_A_CAP", "service.controller.capabilities.rpc"},
 		},
 		{
-			name:    "invalid node capability",
+			name:    "scenario: Invalid capability name (node)",
 			yaml:    "service:\n  node:\n    capabilities:\n      rpc: [NOT_A_CAP]\n",
 			wantErr: []string{"NOT_A_CAP", "service.node.capabilities.rpc"},
 		},

@@ -213,7 +213,7 @@ func messageIndexes(recs []map[string]any, prefix string) []int {
 }
 
 func TestRunStartupSequence(t *testing.T) {
-	t.Run("Valid run produces the start-up line", func(t *testing.T) {
+	t.Run("Valid run produces the start-up line (scenario: No cluster needed)", func(t *testing.T) {
 		f := newFixture(t)
 		r := serve(t, "tarn", f.args(nil), nil, f.sock, syscall.SIGTERM, nil)
 		recs := records(t, r.stdout)
