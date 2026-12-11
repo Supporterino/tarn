@@ -1,0 +1,15 @@
+{
+  "changeId": "add-kubernetes-lease-locker",
+  "approver": "lars@roth-kl.de",
+  "specCommit": "d53ac875f98aa2f322f25744a3807a632f7b0a66",
+  "hash": "995afb2f86727f29dcdc7d759e101bd472a2b0e2a126c03d96c0300443aba1b4",
+  "approvedAt": "2026-12-11T18:26:21.969Z",
+  "history": [
+    {
+      "hash": "494f34541f293cd33d956a2e2406fb26f6ffc25af076f3b4c37e37fe6dc32a6c",
+      "specCommit": "82644926476d826909665733690c100b039a2254",
+      "at": "2026-12-11T17:53:45.692Z",
+      "reason": "reword: review findings applied"
+    }
+  ]
+}
