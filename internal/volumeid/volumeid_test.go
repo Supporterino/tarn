@@ -43,7 +43,8 @@ func TestHashGoldenVectors(t *testing.T) {
 	}
 }
 
-// scenario: Empty and non-ASCII; Case-insensitive
+// scenario: Empty and non-ASCII input
+// scenario: Case-insensitive strategy
 func TestHashSpecific(t *testing.T) {
 	tests := []struct{ strategy, in, want string }{
 		{"md5", "", "d41d8cd98f00b204e9800998ecf8427e"},
@@ -71,8 +72,15 @@ func TestHashUnknownStrategy(t *testing.T) {
 	}
 }
 
-// scenario: Too large; UTF-16 length; Too small; Valid id; Valid characters; De-duplicated;
-// Non-ASCII; Leading non-alphanumeric (src/driver/index.js getVolumeIdFromCall)
+// scenario: Too large
+// scenario: UTF-16 length
+// scenario: Too small
+// scenario: Valid id
+// scenario: Valid characters
+// scenario: De-duplicated list
+// scenario: Non-ASCII characters
+// scenario: Leading non-alphanumeric
+// (src/driver/index.js getVolumeIdFromCall)
 func TestValidate(t *testing.T) {
 	long := strings.Repeat("a", 129)
 	tests := []struct{ name, id, want string }{
@@ -102,7 +110,13 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-// scenario: Volume id from name (src/driver/index.js getVolumeIdFromCall)
+// scenario: Name required
+// scenario: Plain name
+// scenario: Template then hash
+// scenario: Empty template result
+// scenario: Template produces invalid characters
+// scenario: Hash rescues an invalid name
+// (src/driver/index.js getVolumeIdFromCall)
 func TestFromName(t *testing.T) {
 	r := tmpl.NewRenderer()
 	nsName := map[string]string{"csi.storage.k8s.io/pvc/namespace": "db", "csi.storage.k8s.io/pvc/name": "data-postgres-0"}

@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
+// scenario: Independent copies
 func TestScenarioCloneIndependentCopies(t *testing.T) {
 	orig := loadString(t, "driver: zfs-local-dataset\nzfs: {zvolBlocksize: 16K}\nlist: [a]\n", nil)
 	clone := orig.Clone()
@@ -41,6 +42,7 @@ func TestScenarioCloneIndependentCopies(t *testing.T) {
 	}
 }
 
+// scenario: Index path rejected
 func TestScenarioSetIndexPathRejected(t *testing.T) {
 	cfg := loadString(t, "a: {b: 1}\n", nil)
 	err := cfg.Set("a[0].b", 1)
@@ -50,6 +52,7 @@ func TestScenarioSetIndexPathRejected(t *testing.T) {
 	runGetCases(t, cfg, []getCase{{"unchanged", "a", map[string]any{"b": int64(1)}, true}})
 }
 
+// scenario: Creates intermediate maps
 func TestScenarioSetCreatesIntermediateMaps(t *testing.T) {
 	cfg := loadString(t, "driver: x\n", nil)
 	if err := cfg.Set("zfs.zvolBlocksize", "8K"); err != nil {
@@ -74,6 +77,7 @@ func TestSetReplacesNonMapIntermediate(t *testing.T) {
 	})
 }
 
+// scenario: Null value
 func TestScenarioSetNullValue(t *testing.T) {
 	cfg := loadString(t, "zfs: {zvolBlocksize: 16K}\n", nil)
 	if err := cfg.Set("zfs.zvolBlocksize", nil); err != nil {
