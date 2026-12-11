@@ -5,6 +5,7 @@
 // Ported from democratic-csi (reference/democratic-csi):
 //   - src/driver/index.js (CsiBaseDriver, non-node parts)
 //
-// Status: the minimal Identity service (GetPluginInfo, GetPluginCapabilities, Probe) is
-// implemented (request 02); the rest lands with request 03.
+// Status: the Identity service (request 02) and Base, Options, New, the version-gated
+// controller and node capabilities and NodeGetInfo (request 03) are implemented; the
+// parameter, option, volume id and volume context helpers land with the rest of request 03.
 package base
