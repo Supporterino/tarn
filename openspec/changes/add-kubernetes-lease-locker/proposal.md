@@ -17,7 +17,8 @@ on the `memory` backend behaves exactly like upstream.
 - New package `internal/oplock/locking`: reads the Tarn-only `tarn.controller.locking` config
   (`backend` `auto` | `memory` | `kubernetes`, `leaseDurationSeconds`, `renewIntervalSeconds`,
   `maxClockSkewSeconds`) and picks the backend at start-up in controller mode. Node-only mode
-  always uses `memory`.
+  always uses `memory`; a combined controller+node process uses the selected backend for all
+  its RPCs, node RPCs included.
 - `internal/cli`: new env-only `TARN_LOCK_BACKEND` overrides the config backend.
 - `internal/oplock`: `ParseBackend`, exported `BackendAuto`/`BackendKubernetes`; `oplock.New`
   still builds only `memory`.

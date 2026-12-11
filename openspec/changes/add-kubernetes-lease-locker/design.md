@@ -75,7 +75,10 @@ and every caller would grow a method only the Lease backend needs).
 
 `Select(ctx, Params{Controller, Config, EnvBackend, CSIName, LookupEnv, ReadFile, Hostname, Kube, Logger})`:
 
-1. `!Controller` → memory, nothing read, nothing logged.
+1. `!Controller` (node-only) → memory, nothing read, nothing logged. A process running both
+   controller and node mode (the default `--csi-mode controller node`) goes through the steps
+   below, and the one selected locker serves every RPC, so with `kubernetes` its node RPCs
+   (`NodeStage`, `NodePublish`, `NodeUnpublish`, …) also lock through Leases.
 2. `LoadSettings(cfg, EnvBackend)`; error → returned (exit 1).
 3. `memory` → memory.
 4. `kubernetes`/`auto` → in-cluster check (`KUBERNETES_SERVICE_HOST` and `_PORT` from
@@ -106,6 +109,12 @@ are byte-for-byte unchanged.
 
 - "Pod name" is `HOSTNAME` (Kubernetes sets it to the pod name; the upstream chart sets no
   `POD_NAME`), falling back to `os.Hostname()`.
+- ADR 0016's "node mode always uses `memory`" is read as node-only mode: `Select` decides on
+  `CSIModes` containing `controller`, so combined controller+node processes use the selected
+  backend for node RPCs too (one locker per process; the server takes a single `Locker`).
+- Expiry on first sight trusts wall clocks only up to `maxClockSkew`: a live holder whose clock
+  lags further can be taken over by a locker that has never seen its Lease. Once a locker has
+  observed a Lease, changes in `renewTime` keep it held whatever the lag.
 - The warning is emitted whenever `auto` falls back in controller mode, including outside a
   cluster (the request says "one warning"); explicit `memory` silences it.
 - On API errors during `TryLock` the RPC fails with `codes.Internal` rather than `ABORTED`;
@@ -119,6 +128,8 @@ are byte-for-byte unchanged.
   recorded actions.
 - A replica that cannot renew for longer than the lease duration may lose its lock while the
   operation continues (ADR 0016 trade-off); logged at `error`.
-- Each locked RPC adds 2–3 API calls per key.
+- Each locked RPC adds 2–3 API calls per key. In combined controller+node mode with the
+  `kubernetes` backend this includes node RPCs, which then also fail while the API server is
+  unreachable.
 - The standard-library `uuid` package (Go 1.27) is assumed per `docs/toolchain.md`; if its API
   differs, the implementer adapts `HolderIdentity` without adding a module.

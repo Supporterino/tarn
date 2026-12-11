@@ -89,7 +89,8 @@ change of either value restarts the observation. Mirrors client-go leader electi
 A Lease seen for the first time SHALL count as expired only when its `renewTime` (else
 `acquireTime`) is older than `leaseDurationSeconds` + `Options.MaxClockSkew` by the local wall
 clock. A Lease with neither time is not expired on first sight. This frees keys of a crashed
-holder without trusting clocks within the skew.
+holder without trusting clocks within the skew. A holder whose clock lags by more than
+`MaxClockSkew` can be taken over on first sight; once observed, local observation decides.
 
 #### Scenario: Crashed holder
 - **WHEN** a Lease for `a` exists with `leaseDurationSeconds` 60 and `renewTime` 71 s ago, `MaxClockSkew` 10s, and L has never seen it
@@ -100,8 +101,8 @@ holder without trusting clocks within the skew.
 - **THEN** `L.TryLock(ctx, "a")` returns `ErrLocked`
 
 #### Scenario: Holder clock far behind but renewing
-- **WHEN** a Lease's `renewTime` is 5 minutes in the past by L's clock but changes between L's observations every 15 s
-- **THEN** every `TryLock` by L returns `ErrLocked`
+- **WHEN** L first observed the Lease while its `renewTime` was fresh (its first `TryLock` returned `ErrLocked`), and afterwards the holder's `renewTime` lags 5 minutes behind L's clock but changes every 15 s between L's observations
+- **THEN** every later `TryLock` by L returns `ErrLocked`, because the observed changes restart local observation (a Lease first seen with that lag would instead be taken over, as in "Crashed holder")
 
 ### Requirement: Takeover with optimistic update
 

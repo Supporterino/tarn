@@ -39,12 +39,13 @@ not a positive integer below `leaseDurationSeconds`; a negative or non-integer
 - **WHEN** `leaseDurationSeconds: abc`
 - **THEN** the error text contains `tarn.controller.locking.leaseDurationSeconds`
 
-### Requirement: Node mode uses memory
+### Requirement: Node-only mode uses memory
 
 `locking.Select(ctx, Params) (Result, error)` SHALL return the `memory` backend
 (`oplock.New(oplock.BackendMemory)`) without reading the locking settings, calling the
 Kubernetes API or logging when `Params.Controller` is false. `Result` carries `Locker`,
-`Backend` and an idempotent `Close func()`.
+`Backend` and an idempotent `Close func()`. When controller mode is active, combined with node
+mode or not, the selected backend locks every RPC of the process, node RPCs included.
 
 #### Scenario: Node-only with kubernetes requested
 - **WHEN** `Select` runs with `Controller: false`, `TARN_LOCK_BACKEND=kubernetes` and an invalid `tarn.controller.locking.backend: etcd`
