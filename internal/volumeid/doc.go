@@ -5,5 +5,5 @@
 //   - src/driver/index.js (getVolumeIdFromCall)
 //   - src/utils/general.js (md5, crc8, crc16, crc32)
 //
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+// Status: implemented (Hash, Validate, FromName).
 package volumeid
