@@ -27,7 +27,7 @@ Shared building blocks:
 | --- | --- | --- |
 | `bin/democratic-csi` | `cmd/tarn`, `internal/cli`, `internal/config`, `internal/logging`, `internal/server`, `internal/oplock`, `internal/csiservice` | 01, 02 |
 | `src/driver/factory.js` | `internal/driver` | 02 |
-| `operationLock`, zfs-generic `async-mutex` mutexes, `ListVolumes`/`ListSnapshots` cache | `internal/oplock` (`memory`, `kubernetes` Lease backend), stateless page cursors | 02, 27, 10 |
+| `operationLock`, zfs-generic `async-mutex` mutexes, `ListVolumes`/`ListSnapshots` cache | `internal/oplock` (`memory`), `internal/oplock/kube` (`kubernetes` Lease backend), `internal/oplock/locking` (backend selection), stateless page cursors | 02, 27, 10 |
 | `src/driver/index.js` (non-node) | `internal/driver/base`, `internal/volumeid`, `internal/tmpl`, `internal/kube` | 03 |
 | `src/utils/zfs_local_exec_client.js`, `src/utils/zfs_ssh_exec_client.js` | `internal/command`, `internal/sshexec` | 04 |
 | `src/utils/zfs.js` | `internal/clients/zfs` | 05 |

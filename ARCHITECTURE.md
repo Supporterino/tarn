@@ -48,6 +48,8 @@ cmd/tarn
 | `internal/logging` | `log/slog` setup, upstream level names, request redaction. |
 | `internal/server` | gRPC server, TCP + unix listeners, socket permissions, interceptor chain, graceful shutdown. |
 | `internal/oplock` | In-flight operation keys (`volume_id_<id>`, …) → `codes.Aborted` on conflict. |
+| `internal/oplock/kube` | The `kubernetes` lock backend: one `coordination.k8s.io/v1` Lease per held key, renewal, takeover of expired Leases, namespace/holder resolution and the RBAC access review (ADR 0016). |
+| `internal/oplock/locking` | `tarn.controller.locking` settings and `TARN_LOCK_BACKEND`; picks `memory` or `kubernetes` at start-up (controller mode only). |
 | `internal/csiservice` | Thin adapters from the generated CSI servers to a `driver.Driver`. |
 | `internal/driver` | `Driver` interface and `New(name)`: the Go `factory.js`. |
 | `internal/driver/base` | Everything upstream's `CsiBaseDriver` gives every driver except the Node RPCs. |

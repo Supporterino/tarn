@@ -1,0 +1,3 @@
+kind: Added
+body: "You can now run several controller replicas safely: operation locks are held as Kubernetes Leases when `tarn.controller.locking.backend` (or `TARN_LOCK_BACKEND`) is `kubernetes`, or by default (`auto`) when the controller runs in a cluster with Lease permissions; a single replica behaves like democratic-csi."
+time: 2026-12-11T19:21:18.000000+01:00

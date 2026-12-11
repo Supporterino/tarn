@@ -1,6 +1,6 @@
 # 0016. Multiple controller replicas
 
-Status: proposed (2026-12-10) — set to accepted once reviewed
+Status: accepted (2026-12-11)
 
 ## Context
 
