@@ -22,6 +22,8 @@ const (
 
 	// envLogFormat is env-only: it has no flag and no DEMOCRATIC_CSI_ alias.
 	envLogFormat = "TARN_LOG_FORMAT"
+	// envLockBackend is env-only like envLogFormat (ADR 0016).
+	envLockBackend = "TARN_LOCK_BACKEND"
 	// envCSIVersion overrides the csi-version flag, as upstream's process.env.CSI_VERSION.
 	envCSIVersion = "CSI_VERSION"
 	// envSandbox prefixes the driver config path on Windows HostProcess containers.
@@ -44,6 +46,7 @@ type Options struct {
 	DriverConfigFile            string // sandbox prefix applied
 	LogLevel                    string // upstream level name
 	LogFormat                   string // "json" or "text"
+	LockBackend                 string // "", "auto", "memory" or "kubernetes"; TARN_LOCK_BACKEND only
 	CSIVersion                  string // effective version (CSI_VERSION wins)
 	CSISemver                   *semver.Version
 	CSIName                     string
@@ -59,6 +62,8 @@ func logLevels() []string { return []string{"error", "warn", "info", "verbose", 
 func csiModes() []string { return []string{"controller", "node"} }
 
 func logFormats() []string { return []string{"json", "text"} }
+
+func lockBackends() []string { return []string{"auto", "memory", "kubernetes"} }
 
 // csiVersions lists the accepted csi-version values: upstream's 0.2.0 … 1.11.0 plus 1.12.0 … 1.14.0.
 func csiVersions() []string {
@@ -216,6 +221,12 @@ func build(f *pflag.FlagSet, lookupEnv func(string) (string, bool)) (*Options, e
 			return nil, err
 		}
 		o.LogFormat = v
+	}
+	if v, _ := lookupEnv(envLockBackend); v != "" {
+		if err := checkChoice(envLockBackend, v, lockBackends()); err != nil {
+			return nil, err
+		}
+		o.LockBackend = v
 	}
 
 	if v, _ := lookupEnv(envCSIVersion); v != "" {

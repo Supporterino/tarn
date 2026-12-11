@@ -410,6 +410,41 @@ func TestParseLogFormat(t *testing.T) {
 	}
 }
 
+func TestParseLockBackend(t *testing.T) {
+	const wantErr = `invalid value "etcd" for TARN_LOCK_BACKEND (choices: auto, memory, kubernetes)`
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    string
+		wantErr string
+	}{
+		{"Override read", map[string]string{"TARN_LOCK_BACKEND": "kubernetes"}, "kubernetes", ""},
+		{"auto", map[string]string{"TARN_LOCK_BACKEND": "auto"}, "auto", ""},
+		{"memory", map[string]string{"TARN_LOCK_BACKEND": "memory"}, "memory", ""},
+		{"Unset", nil, "", ""},
+		{"Unset empty value", map[string]string{"TARN_LOCK_BACKEND": ""}, "", ""},
+		{"Upstream prefix not read", map[string]string{"DEMOCRATIC_CSI_LOCK_BACKEND": "kubernetes"}, "", ""},
+		{"Invalid value", map[string]string{"TARN_LOCK_BACKEND": "etcd"}, "", wantErr},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			o, _, err := parse(t, "tarn", mvc(), tc.env)
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr {
+					t.Errorf("Parse error = %v, want %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Parse error = %v", err)
+			}
+			if o.LockBackend != tc.want {
+				t.Errorf("LockBackend = %q, want %q", o.LockBackend, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseHelpAndVersion(t *testing.T) {
 	info := version.Get().String()
 	tests := []struct {
