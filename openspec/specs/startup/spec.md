@@ -130,9 +130,9 @@ inject a driver and signals. Start-up message scenarios use an injected Identity
 ### Requirement: Driver initialisation
 
 `run` SHALL log `initializing csi driver: <driver>` at `info`, then call the constructor
-(`driver.New` in production) with `driver.Deps{Logger, Options}` and the config. If the call
-fails, `run` MUST log the error at `error`, write it as one line to stderr, and return 1 without
-the start-up line. Ported from `bin/democratic-csi` (`factory` try/catch).
+(`driver.New` in production) with the shared `driver.Deps` (see Shared dependencies) and the
+config. If the call fails, `run` MUST log the error at `error`, write it as one line to stderr,
+and return 1 without the start-up line. Ported from `bin/democratic-csi` (`factory` try/catch).
 
 #### Scenario: Unported driver
 - **WHEN** `run` gets valid flags and a config with `driver: nfs-client`, using the real `driver.New`
@@ -150,11 +150,16 @@ the start-up line. Ported from `bin/democratic-csi` (`factory` try/catch).
 - `Socket` = `BindSocket()`;
 - `SocketMode` = `ServerSocketPermissionsMode`;
 - `Controller` and `Node` from `CSIModes`;
-- `DriverLabel` = `driver.UpstreamClass(cfg.Driver())`.
+- `DriverLabel` = `driver.UpstreamClass(cfg.Driver())`;
+- `VolumeContext` = the `Deps.VolumeContext` given to the constructor.
 
 #### Scenario: Node-only mode
 - **WHEN** the injected run has `--csi-mode=node`
 - **THEN** `NodeGetCapabilities` over the socket reaches the Node adapter and `ControllerGetCapabilities` returns `Unimplemented` (`unknown service`)
+
+#### Scenario: Volume context recorded under csi-sanity
+- **WHEN** the injected run has `CSI_SANITY=1` in environ, its node records the `Deps`, and `NodeStageVolume` (volume `v1`, context `{"a":"b"}`) is called over the socket
+- **THEN** `Deps.VolumeContext.Get("v1")` returns `{"a":"b"}, true`
 
 ### Requirement: Serving until a signal
 
@@ -169,3 +174,19 @@ one line and return 1. Ported from `bin/democratic-csi` (`process.exit(codeNumbe
 #### Scenario: Bind failure
 - **WHEN** the socket path names an existing regular file
 - **THEN** `run` returns 1 and stderr has one line with the bind error
+
+### Requirement: Shared dependencies
+
+`run` SHALL build one `driver.Deps` with: `Logger` and `Options`; `Cache` =
+`driver.NewCache()`; `LookupEnv` over `environ`; `Kube` = `kube.New(nil)` (lazy, so nothing
+connects at start-up); `Templates` = `tmpl.NewRenderer()`; and `VolumeContext` =
+`base.NewVolumeContextCache(LookupEnv, Logger)`. It MUST NOT read the process environment
+directly.
+
+#### Scenario: Dependencies passed
+- **WHEN** an injected constructor records its `Deps` and environ contains `CSI_NODE_ID=n1`
+- **THEN** `Cache`, `Kube`, `Templates` and `VolumeContext` are non-nil, and `LookupEnv("CSI_NODE_ID")` returns `n1, true`
+
+#### Scenario: No cluster needed
+- **WHEN** the valid-run scenario runs outside a Kubernetes cluster
+- **THEN** start-up succeeds, because the kube client is not built until first use

@@ -1,42 +1,42 @@
 ## 1. tarn
 
-- [ ] 1.1 internal/tmpl: vendored raymond v2.0.48 (stdlib only, Handlebars 4.7.8 escaping), Renderer with compiled-template cache, golden, import-rule and race tests
+- [x] 1.1 internal/tmpl: vendored raymond v2.0.48 (stdlib only, Handlebars 4.7.8 escaping), Renderer with compiled-template cache, golden, import-rule and race tests
   - repo: tarn
   - deps: none
   - touches: internal/tmpl/**, .golangci.yml, docs/decisions/0008-handlebars.md
-- [ ] 1.2 internal/config: Config.Clone (deep copy) and Config.Set (dotted map paths), tests
+- [x] 1.2 internal/config: Config.Clone (deep copy) and Config.Set (dotted map paths), tests
   - repo: tarn
   - deps: none
   - touches: internal/config/clone.go, internal/config/clone_test.go
-- [ ] 1.3 internal/kube: lazy Client, New/NewForClientset, FindPVByVolumeHandle with paging, GetPVC, fake-clientset tests
+- [x] 1.3 internal/kube: lazy Client, New/NewForClientset, FindPVByVolumeHandle with paging, GetPVC, fake-clientset tests
   - repo: tarn
   - deps: none
   - touches: internal/kube/**, go.mod, go.sum
-- [ ] 1.4 internal/volumeid: Hash (md5, crc8, crc16, crc32), Validate, FromName, golden and message table tests
+- [x] 1.4 internal/volumeid: Hash (md5, crc8, crc16, crc32), Validate, FromName, golden and message table tests
   - repo: tarn
   - deps: 1.1
   - touches: internal/volumeid/**
-- [ ] 1.5 internal/driver/base: Base, Options, New, GatedCapabilities, ControllerGetCapabilities, NodeGetCapabilities, NodeGetInfo, gating table tests
+- [x] 1.5 internal/driver/base: Base, Options, New, GatedCapabilities, ControllerGetCapabilities, NodeGetCapabilities, NodeGetInfo, gating table tests
   - repo: tarn
   - deps: 1.1, 1.3
   - touches: internal/driver/base/base.go, internal/driver/base/base_test.go, internal/driver/base/capabilities.go, internal/driver/base/capabilities_test.go, internal/driver/base/nodeinfo.go, internal/driver/base/nodeinfo_test.go, internal/driver/base/doc.go
-- [ ] 1.6 internal/driver/base: NormalizedParameters(+Value), MergedOptions, GetMountFlagValue, AccessModes, AssertCapabilities, VolumeID, tests
+- [x] 1.6 internal/driver/base: NormalizedParameters(+Value), MergedOptions, GetMountFlagValue, AccessModes, AssertCapabilities, VolumeID, tests
   - repo: tarn
   - deps: 1.2, 1.4, 1.5
   - touches: internal/driver/base/params.go, internal/driver/base/params_test.go, internal/driver/base/options.go, internal/driver/base/options_test.go, internal/driver/base/mountflag.go, internal/driver/base/mountflag_test.go, internal/driver/base/accessmodes.go, internal/driver/base/accessmodes_test.go, internal/driver/base/volumeid.go, internal/driver/base/volumeid_test.go
-- [ ] 1.7 internal/driver/base: VolumeContextCache, VolumeContextDriver, DerivedVolumeContext with _private fallback, tests
+- [x] 1.7 internal/driver/base: VolumeContextCache, VolumeContextDriver, DerivedVolumeContext with _private fallback, tests
   - repo: tarn
   - deps: 1.5
   - touches: internal/driver/base/volumecontext.go, internal/driver/base/volumecontext_test.go
-- [ ] 1.8 internal/driver: Deps fields (Cache, LookupEnv, Kube, Templates, VolumeContext), NewCache (LRU 500), tests
+- [x] 1.8 internal/driver: Deps fields (Cache, LookupEnv, Kube, Templates, VolumeContext), NewCache (LRU 500), tests
   - repo: tarn
   - deps: 1.7
   - touches: internal/driver/driver.go, internal/driver/driver_test.go, internal/driver/cache.go, internal/driver/cache_test.go, internal/driver/doc.go, go.mod, go.sum
-- [ ] 1.9 cmd/tarn: build the shared Deps from environ and wire VolumeContext into server.Config, tests
+- [x] 1.9 cmd/tarn: build the shared Deps from environ and wire VolumeContext into server.Config, tests
   - repo: tarn
   - deps: 1.8
   - touches: cmd/tarn/**
-- [ ] 1.10 Change file, roadmap row 03 done, intentional differences in docs/compatibility.md
+- [x] 1.10 Change file, roadmap row 03 done, intentional differences in docs/compatibility.md
   - repo: tarn
   - deps: 1.6, 1.9
   - touches: .changes/unreleased/Added-*.yaml, docs/roadmap.md, docs/compatibility.md
