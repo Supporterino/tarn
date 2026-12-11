@@ -382,7 +382,7 @@ func testRunStartupMessage(t *testing.T) {
 		t.Errorf("start-up message = %q, want prefix %q", msg, startingPrefix)
 	}
 	want := "config file: " + filepath.Join(f.dir, "c.yaml") + ", csi-name: org.democratic-csi.nfs, csi-driver: nfs-client, " +
-		"csi-mode: controller,node, csi-version: 1.5.0, address: 127.0.0.1:" + strconv.Itoa(f.port) + ", socket: unix://" + f.sock
+		"csi-mode: controller,node, csi-version: 1.5.0, address: 127.0.0.1:" + strconv.Itoa(f.port) + ", socket: unix://" + f.sock + ", lock-backend: memory"
 	if !strings.Contains(msg, want) {
 		t.Errorf("start-up message = %q, want it to contain %q", msg, want)
 	}
@@ -429,7 +429,7 @@ func TestRunStartupAttributes(t *testing.T) {
 			want := map[string]string{
 				"driver": "nfs-client", "csi_name": "org.democratic-csi.nfs", "csi_mode": "controller,node",
 				"csi_version": tc.version, "address": "127.0.0.1:" + strconv.Itoa(f.port), "socket": "unix://" + f.sock,
-				"service": "democratic-csi", "product": "tarn",
+				"lock_backend": "memory", "service": "democratic-csi", "product": "tarn",
 			}
 			for k, v := range want {
 				if rec[k] != v {

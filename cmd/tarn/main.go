@@ -28,7 +28,7 @@ import (
 	"github.com/Supporterino/tarn/internal/driver/base"
 	"github.com/Supporterino/tarn/internal/kube"
 	"github.com/Supporterino/tarn/internal/logging"
-	"github.com/Supporterino/tarn/internal/oplock"
+	"github.com/Supporterino/tarn/internal/oplock/locking"
 	"github.com/Supporterino/tarn/internal/server"
 	"github.com/Supporterino/tarn/internal/tmpl"
 	"github.com/Supporterino/tarn/internal/version"
@@ -115,21 +115,35 @@ func runWith(argv0 string, args, environ []string, stdout, stderr io.Writer,
 		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
-	locker, err := oplock.New(oplock.BackendMemory)
+	controller := slices.Contains(opts.CSIModes, "controller")
+	sel, err := locking.Select(ctx, locking.Params{
+		Controller: controller,
+		Config:     cfg,
+		EnvBackend: opts.LockBackend,
+		CSIName:    opts.CSIName,
+		LookupEnv:  lookupEnv,
+		ReadFile:   os.ReadFile,
+		Hostname:   os.Hostname,
+		Kube:       deps.Kube,
+		Logger:     logger,
+	})
 	if err != nil {
+		logger.Error(err.Error())
 		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
+	defer sel.Close()
 
 	// Ported from bin/democratic-csi ("starting csi server"); the effective csi-version is logged.
 	modes := strings.Join(opts.CSIModes, ",")
 	ver := version.Get().Version
-	msg := fmt.Sprintf("starting csi server - go version: %s, package version: %s, config file: %s, csi-name: %s, csi-driver: %s, csi-mode: %s, csi-version: %s, address: %s, socket: %s",
-		runtime.Version(), ver, cfg.Path(), opts.CSIName, cfg.Driver(), modes, opts.CSIVersion, opts.BindAddress(), opts.BindSocket())
+	msg := fmt.Sprintf("starting csi server - go version: %s, package version: %s, config file: %s, csi-name: %s, csi-driver: %s, csi-mode: %s, csi-version: %s, address: %s, socket: %s, lock-backend: %s",
+		runtime.Version(), ver, cfg.Path(), opts.CSIName, cfg.Driver(), modes, opts.CSIVersion, opts.BindAddress(), opts.BindSocket(), sel.Backend)
 	logger.Info(msg,
 		"version", ver, "config_file", cfg.Path(), "csi_name", opts.CSIName,
 		"driver", cfg.Driver(), "csi_mode", modes,
-		"csi_version", opts.CSIVersion, "address", opts.BindAddress(), "socket", opts.BindSocket())
+		"csi_version", opts.CSIVersion, "address", opts.BindAddress(), "socket", opts.BindSocket(),
+		"lock_backend", string(sel.Backend))
 
 	var tcp string
 	if opts.ServerAddress != "" && opts.ServerPort != 0 {
@@ -140,11 +154,11 @@ func runWith(argv0 string, args, environ []string, stdout, stderr io.Writer,
 		TCPAddress:    tcp,
 		Socket:        opts.BindSocket(),
 		SocketMode:    opts.ServerSocketPermissionsMode,
-		Controller:    slices.Contains(opts.CSIModes, "controller"),
+		Controller:    controller,
 		Node:          slices.Contains(opts.CSIModes, "node"),
 		Driver:        d,
 		DriverLabel:   class,
-		Locker:        locker,
+		Locker:        sel.Locker,
 		Logger:        logger,
 		VolumeContext: deps.VolumeContext,
 	}, signals)
