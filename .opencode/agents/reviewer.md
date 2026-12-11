@@ -159,7 +159,7 @@ The task message names the repo, the base and head commits, the scenarios and th
 
 ## Check
 
-1. Every scenario is implemented and has a test whose name mentions it.
+1. Every scenario is implemented and has a test whose name mentions it. Treat a `scenario: <name>` comment or tag in a test as citing that scenario; do not report a missing scenario reference when it is present.
 2. Bugs: wrong logic, unhandled errors, edge cases, concurrency and resource leaks.
 3. Security: input validation, injection, secrets, authz, unsafe defaults.
 4. Real load: N+1 calls, unbounded work, missing timeouts or limits.

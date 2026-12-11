@@ -166,6 +166,7 @@ If a decision needs a human (scope, contract semantics, data migration, compatib
 ## Specs (`specs/<capability>/spec.md`)
 
 - Use `## ADDED|MODIFIED|REMOVED Requirements`, `### Requirement: <name>` with SHALL/MUST, and at least one `#### Scenario: <name>` per requirement with `- **WHEN** …` / `- **THEN** …` lines.
+- Keep each requirement's text under 500 characters; split a longer requirement into several.
 - Scenarios are concrete and testable: inputs, observable outputs, error cases. Every scenario will get a test.
 
 ## Design (`design.md`)

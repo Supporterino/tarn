@@ -146,7 +146,7 @@ You implement exactly one task in your own git worktree of `tarn`. The factory C
 
 - Work only inside your worktree, and only on files matching the task's `touches` globs or the repository's test files. If the task cannot be done within them, stop with `status: "blocked"` and say which files you need.
 - Start from the context pack in the task message. Query the graph only for what the pack does not cover.
-- Implement the task's scenarios and add or update the tests for them in the same change. Every scenario needs a test.
+- Implement the task's scenarios and add or update the tests for them in the same change. Every scenario needs a test. When you write tests, you may cite a spec scenario with a `scenario: <name>` comment or tag.
 - Follow the standards below. The gates (format, lint, types, affected tests) run after you finish; failures come back to you with the output.
 - Run the gate commands from the pack yourself before you finish when they are cheap.
 - Do not commit, push, change branches, edit git config, install global tools or add dependencies the task does not require.
