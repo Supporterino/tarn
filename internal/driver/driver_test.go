@@ -11,6 +11,9 @@ import (
 
 	"github.com/Supporterino/tarn/internal/config"
 	"github.com/Supporterino/tarn/internal/driver"
+	"github.com/Supporterino/tarn/internal/driver/base"
+	"github.com/Supporterino/tarn/internal/kube"
+	"github.com/Supporterino/tarn/internal/tmpl"
 )
 
 type testDriver struct{}
@@ -134,5 +137,30 @@ func TestUpstreamClass(t *testing.T) {
 				t.Errorf("UpstreamClass(%q) = (%q, %v), want (%q, %v)", tc.name, class, ok, tc.class, tc.ok)
 			}
 		})
+	}
+}
+
+// scenario: Zero Deps still accepted
+func TestNewZeroDepsNoPanic(t *testing.T) {
+	_, err := driver.New(context.Background(), driver.Deps{}, loadConfig(t, "nfs-client"))
+	want := "driver nfs-client is not implemented in this build"
+	if err == nil || err.Error() != want {
+		t.Errorf("New(zero Deps, nfs-client) error = %v, want %q", err, want)
+	}
+}
+
+// Deps carries the shared dependencies; populated values are accepted by New.
+func TestNewPopulatedDeps(t *testing.T) {
+	lookup := func(string) (string, bool) { return "", false }
+	deps := driver.Deps{
+		Cache:         driver.NewCache(),
+		LookupEnv:     lookup,
+		Kube:          kube.New(nil),
+		Templates:     tmpl.NewRenderer(),
+		VolumeContext: base.NewVolumeContextCache(lookup, nil),
+	}
+	_, err := driver.New(context.Background(), deps, loadConfig(t, "nfs-client"))
+	if err == nil {
+		t.Error("New(populated Deps, nfs-client) error = nil, want not implemented")
 	}
 }

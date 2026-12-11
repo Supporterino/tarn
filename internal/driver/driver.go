@@ -6,9 +6,13 @@ import (
 	"log/slog"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
+	lru "github.com/hashicorp/golang-lru/v2"
 
 	"github.com/Supporterino/tarn/internal/cli"
 	"github.com/Supporterino/tarn/internal/config"
+	"github.com/Supporterino/tarn/internal/driver/base"
+	"github.com/Supporterino/tarn/internal/kube"
+	"github.com/Supporterino/tarn/internal/tmpl"
 )
 
 // Driver is one configured storage backend. Identity is always present; Controller and Node
@@ -21,9 +25,13 @@ type Driver interface {
 
 // Deps are the process-wide dependencies passed to every driver constructor.
 type Deps struct {
-	Logger  *slog.Logger
-	Options *cli.Options
-	Cache   any // placeholder; request 03 replaces it with the shared cache
+	Logger        *slog.Logger
+	Options       *cli.Options
+	Cache         *lru.Cache[string, any]     // NewCache(); upstream's process-wide lru-cache (max 500)
+	LookupEnv     func(string) (string, bool) // environment, built from environ in cmd/tarn
+	Kube          *kube.Client                // lazy; nothing connects until first use
+	Templates     *tmpl.Renderer
+	VolumeContext *base.VolumeContextCache
 }
 
 // entry pairs a driver name with the upstream class that implements it.
