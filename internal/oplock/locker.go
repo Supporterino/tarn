@@ -17,11 +17,24 @@ var ErrLocked = errors.New("operation locked")
 // Backend names an operation lock implementation.
 type Backend string
 
-// BackendMemory keeps the locks in process memory, as upstream does.
-const BackendMemory Backend = "memory"
+// The operation lock backends (ADR 0016, tarn.controller.locking.backend).
+const (
+	// BackendAuto is a selection value only: Leases when usable, else memory.
+	BackendAuto Backend = "auto"
+	// BackendMemory keeps the locks in process memory, as upstream does.
+	BackendMemory Backend = "memory"
+	// BackendKubernetes holds locks as Leases; it is built by internal/oplock/kube.
+	BackendKubernetes Backend = "kubernetes"
+)
 
-// backendKubernetes holds locks as Leases; it lands with request 27.
-const backendKubernetes Backend = "kubernetes"
+// ParseBackend returns the Backend named s: auto, memory or kubernetes (case-sensitive).
+func ParseBackend(s string) (Backend, error) {
+	switch b := Backend(s); b {
+	case BackendAuto, BackendMemory, BackendKubernetes:
+		return b, nil
+	}
+	return "", fmt.Errorf("invalid operation lock backend %q (choices: auto, memory, kubernetes)", s)
+}
 
 // Locker serialises operations by key. Implementations are safe for concurrent use.
 type Locker interface {
@@ -32,13 +45,14 @@ type Locker interface {
 	Lock(ctx context.Context, key string) (release func(), err error)
 }
 
-// New returns the Locker for backend b.
+// New returns the memory Locker. The kubernetes backend imports this package, so it cannot be
+// built here; internal/oplock/kube builds it.
 func New(b Backend) (Locker, error) {
 	switch b {
 	case BackendMemory:
 		return newMemory(), nil
-	case backendKubernetes:
-		return nil, fmt.Errorf("operation lock backend %q is not implemented in this build", string(b))
+	case BackendKubernetes:
+		return nil, fmt.Errorf("operation lock backend %q needs a Kubernetes client; build it with internal/oplock/kube", string(b))
 	default:
 		return nil, fmt.Errorf("unknown operation lock backend %q", string(b))
 	}

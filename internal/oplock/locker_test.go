@@ -29,8 +29,9 @@ func TestNewUnknownBackend(t *testing.T) {
 		backend oplock.Backend
 		want    string
 	}{
-		{"kubernetes", `operation lock backend "kubernetes" is not implemented in this build`},
+		{"kubernetes", `operation lock backend "kubernetes" needs a Kubernetes client; build it with internal/oplock/kube`},
 		{"bogus", `unknown operation lock backend "bogus"`},
+		{"auto", `unknown operation lock backend "auto"`},
 	}
 	for _, tc := range tests {
 		t.Run(string(tc.backend), func(t *testing.T) {
@@ -40,6 +41,36 @@ func TestNewUnknownBackend(t *testing.T) {
 			}
 			if err == nil || err.Error() != tc.want {
 				t.Errorf("New(%q) error = %v, want %q", tc.backend, err, tc.want)
+			}
+		})
+	}
+}
+
+// TestParseBackend covers the "Valid names" and "Invalid name" scenarios.
+func TestParseBackend(t *testing.T) {
+	tests := []struct {
+		in      string
+		want    oplock.Backend
+		wantErr string
+	}{
+		{"auto", oplock.BackendAuto, ""},
+		{"memory", oplock.BackendMemory, ""},
+		{"kubernetes", oplock.BackendKubernetes, ""},
+		{"Memory", "", `invalid operation lock backend "Memory" (choices: auto, memory, kubernetes)`},
+		{"", "", `invalid operation lock backend "" (choices: auto, memory, kubernetes)`},
+		{"etcd", "", `invalid operation lock backend "etcd" (choices: auto, memory, kubernetes)`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.in, func(t *testing.T) {
+			got, err := oplock.ParseBackend(tc.in)
+			if got != tc.want {
+				t.Errorf("ParseBackend(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+			switch {
+			case tc.wantErr == "" && err != nil:
+				t.Errorf("ParseBackend(%q) error = %v, want nil", tc.in, err)
+			case tc.wantErr != "" && (err == nil || err.Error() != tc.wantErr):
+				t.Errorf("ParseBackend(%q) error = %v, want %q", tc.in, err, tc.wantErr)
 			}
 		})
 	}
