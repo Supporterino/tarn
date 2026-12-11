@@ -55,6 +55,7 @@ linters:
     generated: strict
     paths:
       - reference/
+      - internal/tmpl/raymond/ # vendored, ADR 0008
     rules:
       - path: _test\.go
         linters:
@@ -73,3 +74,4 @@ formatters:
   exclusions:
     paths:
       - reference/
+      - internal/tmpl/raymond/ # vendored, ADR 0008
