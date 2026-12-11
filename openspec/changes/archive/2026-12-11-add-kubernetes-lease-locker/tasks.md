@@ -1,0 +1,38 @@
+## 1. tarn
+
+- [x] 1.1 oplock: export BackendAuto/BackendKubernetes, add ParseBackend, change New's kubernetes error and its tests (operation-lock spec)
+  - repo: tarn
+  - deps: none
+  - touches: internal/oplock/locker.go, internal/oplock/locker_test.go
+- [x] 1.2 kube: exported lazy Clientset() accessor with tests (kube-client spec)
+  - repo: tarn
+  - deps: none
+  - touches: internal/kube/kube.go, internal/kube/kube_test.go
+- [x] 1.3 cli: env-only TARN_LOCK_BACKEND into Options.LockBackend with choice validation and tests (command-line spec)
+  - repo: tarn
+  - deps: none
+  - touches: internal/cli/cli.go, internal/cli/cli_test.go
+- [x] 1.4 oplock/kube: package doc, Options/New, LeaseName, Lease contents, create/read/expiry/takeover acquire, all-or-nothing TryLock with rollback, Lock with jittered backoff, plain preconditioned release; fake-clientset and synctest tests incl. two lockers sharing one clientset and the ABORTED-through-interceptor scenario
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/oplock/kube/doc.go, internal/oplock/kube/locker.go, internal/oplock/kube/locker_test.go, internal/oplock/kube/lease.go, internal/oplock/kube/lease_test.go, internal/oplock/kube/expiry.go, internal/oplock/kube/expiry_test.go
+- [x] 1.5 oplock/kube: per-Lease renewal goroutine, lost-Lease error logging, release stops renewal, Close and use-after-close; synctest and goleak tests
+  - repo: tarn
+  - deps: 1.4
+  - touches: internal/oplock/kube/locker.go, internal/oplock/kube/renew.go, internal/oplock/kube/renew_test.go, internal/oplock/kube/close_test.go, internal/oplock/kube/main_test.go
+- [x] 1.6 oplock/kube: ResolveNamespace, HolderIdentity (stdlib uuid v7), CheckAccess with SelfSubjectAccessReviews and ErrAccessDenied message; tests with injected lookupEnv/readFile/hostname and review reactors
+  - repo: tarn
+  - deps: 1.4
+  - touches: internal/oplock/kube/namespace.go, internal/oplock/kube/namespace_test.go, internal/oplock/kube/holder.go, internal/oplock/kube/holder_test.go, internal/oplock/kube/access.go, internal/oplock/kube/access_test.go
+- [x] 1.7 oplock/locking: new package with doc.go, LoadSettings for tarn.controller.locking and Select (node memory, explicit memory, kubernetes with errors, auto with single warning); selection tests against fake clientsets
+  - repo: tarn
+  - deps: 1.1, 1.2, 1.3, 1.5, 1.6
+  - touches: internal/oplock/locking/**
+- [x] 1.8 cmd/tarn: replace oplock.New(BackendMemory) with locking.Select, append lock-backend to the start-up line and attributes, defer Close after server.Run; update start-up tests and add selection/exit tests (startup spec)
+  - repo: tarn
+  - deps: 1.7
+  - touches: cmd/tarn/main.go, cmd/tarn/main_test.go, cmd/tarn/deps_test.go, cmd/tarn/serverconfig_test.go, cmd/tarn/locking_test.go
+- [x] 1.9 docs: add the change file .changes/unreleased/Added-<YYYYMMDD>-<HHMMSS>.yaml, mark request 27 done in docs/roadmap.md, update the oplock row in docs/driver-matrix.md, add internal/oplock/kube and internal/oplock/locking rows to ARCHITECTURE.md, set the Status line of docs/decisions/0016-multi-replica-controllers.md to `accepted (<YYYY-MM-DD>)` (change only that line), and add one row under Intentional differences in docs/compatibility.md for request 03's PersistentVolume lookup: upstream `findPVByDriverHandle` (src/driver/index.js getDerivedVolumeContext) reads `item.spec.csi.driver` on every PV and throws a TypeError when the cluster has a non-CSI PV; Tarn (`internal/kube` FindPVByVolumeHandle) skips PVs without `spec.csi`; reason: a crash fix, nothing relies on the error
+  - repo: tarn
+  - deps: 1.8
+  - touches: .changes/unreleased/*.yaml, docs/roadmap.md, docs/driver-matrix.md, ARCHITECTURE.md, docs/decisions/0016-multi-replica-controllers.md, docs/compatibility.md
