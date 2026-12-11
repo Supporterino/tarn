@@ -1,3 +1,0 @@
-kind: Added
-body: "Design for multiple controller replicas: Lease-backed operation locks and stateless page tokens (ADR 0016, request 27)."
-time: 2026-12-10T12:07:00.000000+01:00
