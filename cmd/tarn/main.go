@@ -25,9 +25,12 @@ import (
 	"github.com/Supporterino/tarn/internal/cli"
 	"github.com/Supporterino/tarn/internal/config"
 	"github.com/Supporterino/tarn/internal/driver"
+	"github.com/Supporterino/tarn/internal/driver/base"
+	"github.com/Supporterino/tarn/internal/kube"
 	"github.com/Supporterino/tarn/internal/logging"
 	"github.com/Supporterino/tarn/internal/oplock"
 	"github.com/Supporterino/tarn/internal/server"
+	"github.com/Supporterino/tarn/internal/tmpl"
 	"github.com/Supporterino/tarn/internal/version"
 )
 
@@ -97,7 +100,16 @@ func runWith(argv0 string, args, environ []string, stdout, stderr io.Writer,
 
 	// Ported from bin/democratic-csi ("initializing csi driver").
 	logger.Info("initializing csi driver: " + cfg.Driver())
-	d, err := newDriver(ctx, driver.Deps{Logger: logger, Options: opts}, cfg)
+	deps := driver.Deps{
+		Logger:        logger,
+		Options:       opts,
+		Cache:         driver.NewCache(),
+		LookupEnv:     lookupEnv,
+		Kube:          kube.New(nil), // lazy: nothing connects at start-up
+		Templates:     tmpl.NewRenderer(),
+		VolumeContext: base.NewVolumeContextCache(lookupEnv, logger),
+	}
+	d, err := newDriver(ctx, deps, cfg)
 	if err != nil {
 		logger.Error(err.Error())
 		_, _ = fmt.Fprintln(stderr, err)
@@ -125,15 +137,16 @@ func runWith(argv0 string, args, environ []string, stdout, stderr io.Writer,
 	}
 	class, _ := driver.UpstreamClass(cfg.Driver())
 	code, err := server.Run(ctx, server.Config{
-		TCPAddress:  tcp,
-		Socket:      opts.BindSocket(),
-		SocketMode:  opts.ServerSocketPermissionsMode,
-		Controller:  slices.Contains(opts.CSIModes, "controller"),
-		Node:        slices.Contains(opts.CSIModes, "node"),
-		Driver:      d,
-		DriverLabel: class,
-		Locker:      locker,
-		Logger:      logger,
+		TCPAddress:    tcp,
+		Socket:        opts.BindSocket(),
+		SocketMode:    opts.ServerSocketPermissionsMode,
+		Controller:    slices.Contains(opts.CSIModes, "controller"),
+		Node:          slices.Contains(opts.CSIModes, "node"),
+		Driver:        d,
+		DriverLabel:   class,
+		Locker:        locker,
+		Logger:        logger,
+		VolumeContext: deps.VolumeContext,
 	}, signals)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, err)

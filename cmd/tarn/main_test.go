@@ -157,11 +157,17 @@ type result struct {
 // nil) and then delivers sig on the injected channel. It never sends a real process signal.
 func serve(t *testing.T, argv0 string, args, environ []string, sock string, sig syscall.Signal, during func(t *testing.T)) result {
 	t.Helper()
+	return serveWith(t, newIdentityDriver, argv0, args, environ, sock, sig, during)
+}
+
+// serveWith is [serve] with the driver constructor injected.
+func serveWith(t *testing.T, newDriver newDriverFunc, argv0 string, args, environ []string, sock string, sig syscall.Signal, during func(t *testing.T)) result {
+	t.Helper()
 	signals := make(chan os.Signal, 1)
 	done := make(chan result, 1)
 	go func() {
 		var o, e bytes.Buffer
-		code := runWith(argv0, args, environ, &o, &e, newIdentityDriver, signals)
+		code := runWith(argv0, args, environ, &o, &e, newDriver, signals)
 		done <- result{code, o.String(), e.String()}
 	}()
 
