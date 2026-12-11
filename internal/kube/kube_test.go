@@ -208,6 +208,49 @@ func TestGetPVC(t *testing.T) {
 	})
 }
 
+func TestClientset(t *testing.T) {
+	t.Run("same clientset as wrapped", func(t *testing.T) {
+		cs := fake.NewClientset()
+		got, err := NewForClientset(cs).Clientset()
+		if err != nil || got != kubernetes.Interface(cs) {
+			t.Errorf("NewForClientset(cs).Clientset() = %v, %v, want cs, nil", got, err)
+		}
+	})
+
+	t.Run("shared with other calls", func(t *testing.T) {
+		n := 0
+		cs := fake.NewClientset(testPVC())
+		c := New(func() (kubernetes.Interface, error) { n++; return cs, nil })
+		got, err := c.Clientset()
+		if err != nil || got != kubernetes.Interface(cs) {
+			t.Errorf("Clientset() = %v, %v, want cs, nil", got, err)
+		}
+		if _, err := c.GetPVC(context.Background(), "data-0", "db"); err != nil {
+			t.Fatalf("GetPVC() error = %v", err)
+		}
+		if n != 1 {
+			t.Errorf("factory calls = %d, want 1", n)
+		}
+	})
+
+	t.Run("factory error", func(t *testing.T) {
+		noCluster := errors.New("no cluster")
+		c := New(func() (kubernetes.Interface, error) { return nil, noCluster })
+		got, err := c.Clientset()
+		if got != nil || !errors.Is(err, noCluster) {
+			t.Errorf("Clientset() = %v, %v, want nil, error wrapping %v", got, err, noCluster)
+		}
+	})
+
+	t.Run("nil client", func(t *testing.T) {
+		var c *Client
+		got, err := c.Clientset()
+		if got != nil || err == nil {
+			t.Errorf("(*Client)(nil).Clientset() = %v, %v, want nil and an error", got, err)
+		}
+	})
+}
+
 func TestNilClientReturnsError(t *testing.T) {
 	var c *Client
 	pv, err := c.FindPVByVolumeHandle(context.Background(), "d", "h")
