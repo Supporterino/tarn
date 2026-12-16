@@ -15,7 +15,7 @@ contract holds, and csi-sanity passes for every driver that has a fake or real b
 | 03 | [driver-base](requests/03-driver-base.md) | 02 | `CsiBaseDriver` equivalent, volume ids, Handlebars, volume context lookup, Kubernetes PV lookup | done |
 | 27 | [oplock-kubernetes-leases](requests/27-oplock-kubernetes-leases.md) | 02, 03 | Lease-backed operation locks for multiple controller replicas (ADR 0016); run it right after 03 | done |
 | 04 | [command-runner-ssh](requests/04-command-runner-ssh.md) | 01 | `command.Runner` (local, fake), shared-connection ssh runner, sudo | done |
-| 05 | [zfs-cli-client](requests/05-zfs-cli-client.md) | 04 | `zfs`/`zpool` client (Zetabyte) and in-memory fake ZFS | planned |
+| 05 | [zfs-cli-client](requests/05-zfs-cli-client.md) | 04 | `zfs`/`zpool` client (Zetabyte) and in-memory fake ZFS | done |
 | 06 | [mounter-filesystem](requests/06-mounter-filesystem.md) | 04 | mount table, bind, format, fsck, resize, stats | planned |
 | 07 | [node-service-file](requests/07-node-service-file.md) | 03, 06 | Node service with `nfs`, `smb`, `lustre`, `hostpath` attachers | planned |
 | 08 | [node-iscsi](requests/08-node-iscsi.md) | 07 | `iscsiadm` wrapper, `iscsi` attacher, block access type | planned |

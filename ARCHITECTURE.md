@@ -183,6 +183,19 @@ type Runner interface {
   keeps the produced remote commands byte-compatible where the remote tool requires it.
 - `command.Fake` is the test seam: scripted expectations of argv → result, with a strict mode
   that fails on unexpected calls. Recorded outputs of real tools live in `testdata/`.
+- `command.PipeRunner` runs the one pipeline the drivers need, `zfs send | zfs receive`
+  (ADR 0019): two processes joined by a pipe locally, one line of two quoted argv lists over ssh.
+  `Local`, `Fake` and `sshexec.Client` implement it.
+
+  ```go
+  type Pipeline struct { From, To Cmd; Timeout time.Duration } // From's stdout → To's stdin
+  type PipeRunner interface {
+  	RunPipeline(ctx context.Context, p Pipeline) (Result, error)
+  }
+  ```
+
+- The zfs client (`internal/clients/zfs`) builds its own `sudo -n` and `chroot` prefix in the
+  argv rather than using `Cmd.Sudo`, so `zfs.cli.paths.sudo` is honoured.
 
 ## Configuration
 

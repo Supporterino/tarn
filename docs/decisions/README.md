@@ -23,3 +23,4 @@ number and adds a row here in the same change.
 | [0016](0016-multi-replica-controllers.md) | Multiple controller replicas: Lease-backed locks, stateless pagination |
 | [0017](0017-releases-and-versions.md) | Releases: changie change files, a release PR, versions without "v" |
 | [0018](0018-ssh-host-key-verification.md) | SSH host keys: accept any by default, opt-in verification under sshConnection |
+| [0019](0019-structured-pipelines.md) | Structured two-stage pipelines (`zfs send \| zfs receive`) without a shell |
