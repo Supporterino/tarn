@@ -255,6 +255,24 @@ func TestReuseConnection(t *testing.T) { // scenario: Reuse disabled; Other valu
 	}
 }
 
+func TestNoReuseDialsInParallel(t *testing.T) { // scenario: Reuse disabled
+	srv := newTestServer(t, withAuthDelay(100*time.Millisecond))
+	c := newClient(t, srv.options(), Deps{LookupEnv: envMap(map[string]string{"SSH_REUSE_CONNECTION": "0"})})
+	const n = 5
+	var wg sync.WaitGroup
+	for range n {
+		wg.Go(func() {
+			if _, err := c.Run(t.Context(), command.Cmd{Name: "echo"}); err != nil {
+				t.Errorf("concurrent Run: %v", err)
+			}
+		})
+	}
+	wg.Wait()
+	if got := srv.maxAuthing.Load(); got < 2 {
+		t.Errorf("at most %d handshakes ran at once with reuse off, want parallel dials", got)
+	}
+}
+
 func TestExitCodes(t *testing.T) { // scenario: Exit code and stderr
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})

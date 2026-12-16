@@ -32,6 +32,7 @@ type serverConfig struct {
 	dropAfterFirstCommand bool
 	dropDuringHang        bool
 	ignoreKeepalive       bool
+	authDelay             time.Duration
 }
 
 type serverOption func(*serverConfig)
@@ -72,6 +73,11 @@ func withIgnoreKeepalive() serverOption {
 	return func(c *serverConfig) { c.ignoreKeepalive = true }
 }
 
+// withAuthDelay makes every password check take d, so handshakes that run in parallel overlap.
+func withAuthDelay(d time.Duration) serverOption {
+	return func(c *serverConfig) { c.authDelay = d }
+}
+
 // testServer is an in-process ssh server. It never runs a program: exec requests are parsed
 // with splitWords and answered by scripted handlers (see exec).
 type testServer struct {
@@ -81,7 +87,8 @@ type testServer struct {
 	cfg serverConfig
 
 	accepted, open, execs, keepalives atomic.Int32
-	dropped                           atomic.Bool // the one-time drop of withDropAfterFirstCommand was used
+	authing, maxAuthing               atomic.Int32 // password checks in flight now, and at most (withAuthDelay)
+	dropped                           atomic.Bool  // the one-time drop of withDropAfterFirstCommand was used
 
 	mu    sync.Mutex
 	conns []net.Conn
@@ -120,6 +127,7 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 		sc.hostKey = newSigner(t)
 	}
 
+	s := &testServer{hostPub: sc.hostKey.PublicKey(), cfg: sc, words: map[string]int{}}
 	cfg := &ssh.ServerConfig{}
 	cfg.AddHostKey(sc.hostKey)
 	for _, k := range sc.extraKeys {
@@ -127,6 +135,13 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 	}
 	if sc.passwordOK {
 		cfg.PasswordCallback = func(c ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
+			if sc.authDelay > 0 {
+				n := s.authing.Add(1)
+				defer s.authing.Add(-1)
+				for m := s.maxAuthing.Load(); n > m && !s.maxAuthing.CompareAndSwap(m, n); m = s.maxAuthing.Load() {
+				}
+				time.Sleep(sc.authDelay)
+			}
 			if c.User() == sc.user && string(pw) == sc.pass {
 				return nil, nil
 			}
@@ -148,7 +163,7 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &testServer{ln: ln, hostPub: sc.hostKey.PublicKey(), cfg: sc, words: map[string]int{}}
+	s.ln = ln
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()

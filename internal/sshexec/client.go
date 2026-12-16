@@ -220,13 +220,14 @@ func (c *Client) getConn(ctx context.Context) (*link, error) {
 		return nil, err
 	}
 
-	select {
-	case c.dialSem <- struct{}{}:
-		defer func() { <-c.dialSem }()
-	case <-ctx.Done():
-		return nil, fmt.Errorf("sshexec: connecting to %s: %w", c.addr(), ctx.Err())
-	}
-	if c.reuse { // another caller may have dialled while we waited
+	if c.reuse { // without reuse every caller dials its own connection, in parallel
+		select {
+		case c.dialSem <- struct{}{}:
+			defer func() { <-c.dialSem }()
+		case <-ctx.Done():
+			return nil, fmt.Errorf("sshexec: connecting to %s: %w", c.addr(), ctx.Err())
+		}
+		// another caller may have dialled while we waited
 		if conn, err := c.current(); conn != nil || err != nil {
 			return conn, err
 		}
