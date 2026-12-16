@@ -27,6 +27,10 @@ type serverConfig struct {
 	passwordOK bool
 	authKeys   []ssh.PublicKey
 	hostKey    ssh.Signer
+
+	dropAfterFirstCommand bool
+	dropDuringHang        bool
+	ignoreKeepalive       bool
 }
 
 type serverOption func(*serverConfig)
@@ -46,17 +50,37 @@ func withHostKey(s ssh.Signer) serverOption {
 	return func(c *serverConfig) { c.hostKey = s }
 }
 
+// withDropAfterFirstCommand makes the server close the TCP connection of the first command it
+// completes (once per server), after the exit status was sent.
+func withDropAfterFirstCommand() serverOption {
+	return func(c *serverConfig) { c.dropAfterFirstCommand = true }
+}
+
+// withDropDuringHang makes the server close the TCP connection as soon as a hang command starts.
+func withDropDuringHang() serverOption {
+	return func(c *serverConfig) { c.dropDuringHang = true }
+}
+
+// withIgnoreKeepalive makes the server read keepalive@openssh.com requests and never reply.
+func withIgnoreKeepalive() serverOption {
+	return func(c *serverConfig) { c.ignoreKeepalive = true }
+}
+
 // testServer is an in-process ssh server. It never runs a program: exec requests are parsed
 // with splitWords and answered by scripted handlers (see exec).
 type testServer struct {
 	ln      net.Listener
 	hostPub ssh.PublicKey
 
-	accepted, open, execs atomic.Int32
+	cfg serverConfig
+
+	accepted, open, execs, keepalives atomic.Int32
+	dropped                           atomic.Bool // the one-time drop of withDropAfterFirstCommand was used
 
 	mu    sync.Mutex
 	conns []net.Conn
 	lines []string
+	words map[string]int // exec count per program word
 
 	wg sync.WaitGroup
 }
@@ -115,7 +139,7 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &testServer{ln: ln, hostPub: sc.hostKey.PublicKey()}
+	s := &testServer{ln: ln, hostPub: sc.hostKey.PublicKey(), cfg: sc, words: map[string]int{}}
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
@@ -143,12 +167,24 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 
 func (s *testServer) close() {
 	_ = s.ln.Close()
+	s.dropAll()
+	s.wg.Wait()
+}
+
+// dropAll closes every TCP connection accepted so far; the listener keeps accepting.
+func (s *testServer) dropAll() {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, c := range s.conns {
 		_ = c.Close()
 	}
-	s.mu.Unlock()
-	s.wg.Wait()
+}
+
+// execCount returns how many exec requests ran program word (for example "hang").
+func (s *testServer) execCount(word string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.words[word]
 }
 
 // Host and Port are the listening address.
@@ -178,9 +214,19 @@ func (s *testServer) serveConn(nc net.Conn, cfg *ssh.ServerConfig) {
 	}
 	defer func() { _ = sc.Close() }()
 	s.wg.Add(1)
-	go func() { // global requests: keep-alives are counted here from task 1.7 on
+	go func() { // global requests: count keep-alives, answer them unless told to ignore
 		defer s.wg.Done()
-		ssh.DiscardRequests(reqs)
+		for req := range reqs {
+			if req.Type == "keepalive@openssh.com" {
+				s.keepalives.Add(1)
+				if s.cfg.ignoreKeepalive {
+					continue
+				}
+			}
+			if req.WantReply {
+				_ = req.Reply(false, nil)
+			}
+		}
 	}()
 	for nch := range chans {
 		if nch.ChannelType() != "session" {
@@ -194,14 +240,14 @@ func (s *testServer) serveConn(nc net.Conn, cfg *ssh.ServerConfig) {
 		s.wg.Add(1)
 		go func() {
 			defer s.wg.Done()
-			s.serveSession(ch, creqs)
+			s.serveSession(ch, creqs, func() { _ = nc.Close() })
 		}()
 	}
 }
 
 // serveSession handles the requests of one session channel. exec runs in its own goroutine so
 // a "signal" request can reach a running "hang".
-func (s *testServer) serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
+func (s *testServer) serveSession(ch ssh.Channel, reqs <-chan *ssh.Request, drop func()) {
 	defer func() { _ = ch.Close() }()
 	signalled := make(chan struct{}, 1)
 	closed := make(chan struct{})
@@ -223,7 +269,7 @@ func (s *testServer) serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 			execWG.Add(1)
 			go func() {
 				defer execWG.Done()
-				s.exec(ch, p.Command, signalled, closed)
+				s.exec(ch, p.Command, signalled, closed, drop)
 			}()
 		case "signal":
 			select {
@@ -242,8 +288,13 @@ func (s *testServer) serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
 // exec answers one command line. It strips an optional "cd dir &&" prefix, "sudo -n" and
 // "env K=V..." and dispatches on the program: echo, cat, fail, sigkill, hang; anything else
 // gets stderr and status 127.
-func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan struct{}) {
-	defer func() { _ = ch.Close() }()
+func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan struct{}, drop func()) {
+	defer func() {
+		_ = ch.Close()
+		if s.cfg.dropAfterFirstCommand && s.dropped.CompareAndSwap(false, true) {
+			drop()
+		}
+	}()
 	words, err := splitWords(line)
 	if err != nil {
 		writeExit(ch, 2, "bad line\n")
@@ -265,6 +316,9 @@ func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan 
 		writeExit(ch, 127, "empty command\n")
 		return
 	}
+	s.mu.Lock()
+	s.words[words[0]]++
+	s.mu.Unlock()
 	switch words[0] {
 	case "echo":
 		_, _ = io.WriteString(ch, strings.Join(words[1:], " ")+"\n")
@@ -277,6 +331,10 @@ func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan 
 	case "sigkill":
 		sendSignal(ch, "KILL")
 	case "hang":
+		if s.cfg.dropDuringHang {
+			drop()
+			return
+		}
 		select {
 		case <-signalled:
 			sendSignal(ch, "KILL")

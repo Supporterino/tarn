@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -47,9 +48,16 @@ type Client struct {
 	dialSem chan struct{} // capacity 1: one dial at a time, acquired with ctx
 
 	mu     sync.Mutex
-	conn   *ssh.Client // shared connection, nil until the first Run
+	link   *link // shared connection, nil until the first Run and after it was lost
 	closed bool
-	wg     sync.WaitGroup // client-owned goroutines (none yet; keep-alives join here)
+	wg     sync.WaitGroup // client-owned goroutines: one watcher and one keep-alive loop per link
+}
+
+// link is an ssh connection with the channel that closes when the connection ends, however it
+// ends. dead is nil when connection reuse is off.
+type link struct {
+	conn *ssh.Client
+	dead chan struct{}
 }
 
 var _ command.Runner = (*Client)(nil)
@@ -104,12 +112,12 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 	}
 	line := remoteLine(c.sudoPath, cmd)
 
-	conn, err := c.getConn(ctx)
+	l, err := c.getConn(ctx)
 	if err != nil {
 		return fail, err
 	}
 	if !c.reuse {
-		defer c.closeConn(conn)
+		defer c.closeConn(l.conn)
 	}
 
 	runCtx := ctx
@@ -118,7 +126,48 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 		runCtx, cancel = context.WithTimeoutCause(ctx, cmd.Timeout, command.ErrTimeout)
 		defer cancel()
 	}
-	return runSession(runCtx, conn, cmd, line)
+	res, err := runSession(runCtx, l.conn, cmd, line)
+	if c.reuse && openSessionFailed(err) && ctx.Err() == nil {
+		// The connection looked open but is not: redial once. No command was started, so
+		// the retry cannot run anything twice. Upstream's _rexec retries without end.
+		c.discard(l)
+		if l, err = c.getConn(ctx); err != nil {
+			return fail, err
+		}
+		res, err = runSession(runCtx, l.conn, cmd, line)
+	}
+	if c.reuse && err != nil && connectionLost(err) {
+		c.discard(l)
+		if !openSessionFailed(err) && !strings.HasPrefix(err.Error(), "sshexec: start command:") {
+			err = fmt.Errorf("sshexec: connection to %s lost while the command was running: %w", c.addr(), errors.Unwrap(err))
+		}
+	}
+	return res, err
+}
+
+// openSessionFailed reports whether err says the exec session could not be opened because the
+// connection is broken (an explicit refusal by the server leaves the connection usable).
+// session.go returns that failure as a plain error with this prefix.
+func openSessionFailed(err error) bool {
+	var oce *ssh.OpenChannelError
+	return err != nil && strings.HasPrefix(err.Error(), "sshexec: open session:") && !errors.As(err, &oce)
+}
+
+// connectionLost reports whether err means the connection itself is gone: the transport ended
+// before the command's exit status arrived.
+func connectionLost(err error) bool {
+	var missing *ssh.ExitMissingError
+	return errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) || errors.As(err, &missing)
+}
+
+// discard closes l and forgets it, unless a newer connection has replaced it.
+func (c *Client) discard(l *link) {
+	c.mu.Lock()
+	if c.link == l {
+		c.link = nil
+	}
+	c.mu.Unlock()
+	c.closeConn(l.conn)
 }
 
 // Close closes the shared connection. Later calls to Run fail with [ErrClosed]. It is safe to
@@ -127,29 +176,39 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 func (c *Client) Close() error {
 	c.mu.Lock()
 	c.closed = true
-	conn := c.conn
-	c.conn = nil
+	l := c.link
+	c.link = nil
 	c.mu.Unlock()
-	if conn != nil {
-		c.closeConn(conn)
+	if l != nil {
+		c.closeConn(l.conn) // ends the watcher and the keep-alive loop
 	}
 	c.wg.Wait()
 	return nil
 }
 
-// current returns the shared connection, or [ErrClosed] after Close.
-func (c *Client) current() (*ssh.Client, error) {
+// current returns the shared connection, or [ErrClosed] after Close. A connection that has
+// ended is dropped and reported as nil, so the caller dials a new one.
+func (c *Client) current() (*link, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
 		return nil, ErrClosed
 	}
-	return c.conn, nil
+	if l := c.link; l != nil {
+		select {
+		case <-l.dead:
+			c.link = nil
+			c.logger.Debug("ssh connection lost, reconnecting", "host", c.opts.Host, "port", c.opts.Port, "username", c.opts.Username)
+		default:
+			return l, nil
+		}
+	}
+	return nil, nil
 }
 
 // getConn returns the connection to run on: the shared one, dialled once however many callers
 // arrive together, or a fresh one when connection reuse is off.
-func (c *Client) getConn(ctx context.Context) (*ssh.Client, error) {
+func (c *Client) getConn(ctx context.Context) (*link, error) {
 	if c.reuse {
 		if conn, err := c.current(); conn != nil || err != nil {
 			return conn, err
@@ -174,8 +233,9 @@ func (c *Client) getConn(ctx context.Context) (*ssh.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	l := &link{conn: conn}
 	if !c.reuse {
-		return conn, nil
+		return l, nil
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -183,8 +243,16 @@ func (c *Client) getConn(ctx context.Context) (*ssh.Client, error) {
 		c.closeConn(conn)
 		return nil, ErrClosed
 	}
-	c.conn = conn
-	return conn, nil
+	l.dead = make(chan struct{})
+	c.link = l
+	c.wg.Go(func() {
+		_ = conn.Wait()
+		close(l.dead)
+	})
+	if iv := c.opts.KeepaliveInterval; iv > 0 {
+		c.wg.Go(func() { c.keepalive(l, iv) })
+	}
+	return l, nil
 }
 
 func (c *Client) addr() string {
