@@ -18,6 +18,7 @@ func configureKill(cmd *exec.Cmd, grace time.Duration) (stop func()) {
 	var (
 		mu    sync.Mutex
 		timer *time.Timer
+		pgid  int
 	)
 	cmd.Cancel = func() error {
 		pid := cmd.Process.Pid
@@ -29,6 +30,7 @@ func configureKill(cmd *exec.Cmd, grace time.Duration) (stop func()) {
 		}
 		mu.Lock()
 		defer mu.Unlock()
+		pgid = pid
 		timer = time.AfterFunc(grace, func() { _ = syscall.Kill(-pid, syscall.SIGKILL) })
 		return nil
 	}
@@ -39,6 +41,8 @@ func configureKill(cmd *exec.Cmd, grace time.Duration) (stop func()) {
 		defer mu.Unlock()
 		if timer != nil {
 			timer.Stop()
+			// The leader is gone but a group member may have ignored SIGTERM; ESRCH is fine.
+			_ = syscall.Kill(-pgid, syscall.SIGKILL)
 		}
 	}
 }
