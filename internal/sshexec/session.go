@@ -90,30 +90,65 @@ func remoteLine(sudoPath string, c command.Cmd) string {
 // runSession runs line in a new exec session on conn and waits for it. Cancellation of ctx
 // (including its timeout cause) kills the remote command with SIGKILL and returns an
 // [*command.ExitError]. The connection stays usable unless the server does not acknowledge the
-// kill within killGrace; then abandon is called to drop it.
+// kill within killGrace; then abandon is called to drop it. Cancellation while the session is
+// still being opened or started drops the connection at once, as no kill can be sent.
 //
 // Ported from src/utils/zfs_ssh_exec_client.js _rexec / _nexec.
 func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line string, killGrace time.Duration, abandon func()) (command.Result, error) {
 	fail := command.Result{ExitCode: -1}
-	sess, err := conn.NewSession()
-	if err != nil {
-		return fail, fmt.Errorf("%w: %w", errOpenSession, err)
-	}
-	defer func() { _ = sess.Close() }() // already closed after a kill; the error carries no information
-
 	var stdout, stderr bytes.Buffer
-	sess.Stdout, sess.Stderr = &stdout, &stderr
-	var stdin io.WriteCloser
-	if c.Stdin != nil {
-		// Our own copier instead of sess.Stdin: Wait waits for x/crypto's copier, which blocks
-		// forever on a reader that never ends when the remote command exits without reading it.
-		if stdin, err = sess.StdinPipe(); err != nil {
-			return fail, fmt.Errorf("sshexec: open stdin: %w", err)
+
+	// Opening the channel and starting the command each wait for a server reply, which a silent
+	// host never sends; run them in a goroutine so ctx can interrupt them.
+	type opened struct {
+		sess  *ssh.Session
+		stdin io.WriteCloser
+		err   error
+	}
+	openCh := make(chan opened, 1)
+	go func() {
+		sess, err := conn.NewSession()
+		if err != nil {
+			openCh <- opened{err: fmt.Errorf("%w: %w", errOpenSession, err)}
+			return
 		}
+		sess.Stdout, sess.Stderr = &stdout, &stderr
+		var stdin io.WriteCloser
+		if c.Stdin != nil {
+			// Our own copier instead of sess.Stdin: Wait waits for x/crypto's copier, which blocks
+			// forever on a reader that never ends when the remote command exits without reading it.
+			if stdin, err = sess.StdinPipe(); err != nil {
+				openCh <- opened{sess: sess, err: fmt.Errorf("sshexec: open stdin: %w", err)}
+				return
+			}
+		}
+		if err := sess.Start(line); err != nil {
+			openCh <- opened{sess: sess, err: fmt.Errorf("%w: %w", errStartCommand, err)}
+			return
+		}
+		openCh <- opened{sess: sess, stdin: stdin}
+	}()
+
+	var o opened
+	select {
+	case o = <-openCh:
+	case <-ctx.Done():
+		// Closing the connection unblocks the goroutine; the next Run redials. The command may
+		// or may not have started, so it is reported like a killed one.
+		abandon()
+		if o = <-openCh; o.sess != nil {
+			_ = o.sess.Close()
+		}
+		return ctxResult(ctx, fail)
 	}
-	if err := sess.Start(line); err != nil {
-		return fail, fmt.Errorf("%w: %w", errStartCommand, err)
+	sess, stdin := o.sess, o.stdin
+	if sess != nil {
+		defer func() { _ = sess.Close() }() // already closed after a kill; the error carries no information
 	}
+	if o.err != nil {
+		return fail, o.err
+	}
+	var err error
 	if stdin != nil {
 		// shortcut: a Read blocked on c.Stdin cannot be interrupted, so this goroutine lives
 		// until the reader returns; upgrade if callers pass readers that never end.
@@ -147,7 +182,12 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 	}
 	// The copiers have finished once Wait returned, so the buffers are safe to read; its error
 	// is an exit error of the kill that carries nothing new.
-	res := command.Result{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: -1}
+	return ctxResult(ctx, command.Result{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: -1})
+}
+
+// ctxResult returns res and the [*command.ExitError] for a command ended by ctx: a timeout
+// when its cause is [command.ErrTimeout], else a cancellation.
+func ctxResult(ctx context.Context, res command.Result) (command.Result, error) {
 	if errors.Is(context.Cause(ctx), command.ErrTimeout) {
 		return res, &command.ExitError{Result: res, TimedOut: true, Err: command.ErrTimeout}
 	}

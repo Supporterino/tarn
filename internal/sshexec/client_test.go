@@ -441,6 +441,30 @@ func TestRunTimeoutDeadHost(t *testing.T) { // scenario: Timeout against a host 
 	}
 }
 
+func TestRunTimeoutSilentHostOnOpen(t *testing.T) { // scenario: Timeout against a host that never answers the channel open
+	var frozen atomic.Bool
+	srv := newTestServer(t)
+	o := srv.options()
+	o.Host, o.Port = blackholeProxy(t, net.JoinHostPort(srv.Host(), strconv.Itoa(srv.Port())), &frozen)
+	c := newClient(t, o, Deps{})
+	mustRun(t, c, command.Cmd{Name: "echo"}) // opens the shared connection
+	frozen.Store(true)
+	start := time.Now()
+	_, err := c.Run(t.Context(), command.Cmd{Name: "echo", Timeout: 100 * time.Millisecond})
+	var ee *command.ExitError
+	if !errors.As(err, &ee) || !ee.TimedOut || !errors.Is(err, command.ErrTimeout) {
+		t.Fatalf("Run(echo, Timeout) on a silent host = %v, want a timed out *command.ExitError wrapping ErrTimeout", err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("Run took %s, want under 2s", d)
+	}
+	frozen.Store(false)
+	mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"again"}})
+	if got := srv.accepted.Load(); got != 2 {
+		t.Errorf("server accepted %d connections, want 2 (the dropped one and a redial)", got)
+	}
+}
+
 func TestRunCancel(t *testing.T) { // scenario: Cancellation
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
