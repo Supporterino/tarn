@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -310,6 +311,44 @@ func TestStdin(t *testing.T) { // scenario: Stdin reaches the remote command
 	res := mustRun(t, c, command.Cmd{Name: "cat", Stdin: strings.NewReader("abc")})
 	if string(res.Stdout) != "abc" || len(res.Stderr) != 0 {
 		t.Errorf("Run(cat) = stdout %q stderr %q, want %q and empty", res.Stdout, res.Stderr, "abc")
+	}
+}
+
+func TestStdinNeverClosedDoesNotBlock(t *testing.T) { // scenario: Stdin reaches the remote command
+	for _, tc := range []struct {
+		name    string
+		cmd     command.Cmd
+		timeout bool
+	}{
+		{"remote exits without reading", command.Cmd{Name: "echo", Args: []string{"hi"}}, false},
+		{"timeout", command.Cmd{Name: "hang", Timeout: 100 * time.Millisecond}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := newTestServer(t)
+			c := newClient(t, srv.options(), Deps{})
+			pr, pw := io.Pipe()
+			t.Cleanup(func() { _ = pw.Close() }) // lets the stdin copier goroutine end
+			tc.cmd.Stdin = pr
+
+			type result struct {
+				res command.Result
+				err error
+			}
+			ch := make(chan result, 1)
+			go func() {
+				res, err := c.Run(t.Context(), tc.cmd)
+				ch <- result{res, err}
+			}()
+			select {
+			case r := <-ch:
+				var ee *command.ExitError
+				if tc.timeout != (errors.As(r.err, &ee) && ee.TimedOut) || (!tc.timeout && r.err != nil) {
+					t.Errorf("Run(%+v) = %v, want timed out %v", tc.cmd, r.err, tc.timeout)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatalf("Run(%+v) with an unclosed stdin pipe did not return", tc.cmd)
+			}
+		})
 	}
 }
 

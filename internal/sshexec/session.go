@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
@@ -91,12 +92,28 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 	defer func() { _ = sess.Close() }() // already closed after a kill; the error carries no information
 
 	var stdout, stderr bytes.Buffer
-	sess.Stdin, sess.Stdout, sess.Stderr = c.Stdin, &stdout, &stderr
+	sess.Stdout, sess.Stderr = &stdout, &stderr
+	var stdin io.WriteCloser
+	if c.Stdin != nil {
+		// Our own copier instead of sess.Stdin: Wait waits for x/crypto's copier, which blocks
+		// forever on a reader that never ends when the remote command exits without reading it.
+		if stdin, err = sess.StdinPipe(); err != nil {
+			return fail, fmt.Errorf("sshexec: open stdin: %w", err)
+		}
+	}
 	if err := sess.Start(line); err != nil {
 		return fail, fmt.Errorf("sshexec: start command: %w", err)
 	}
+	if stdin != nil {
+		// shortcut: a Read blocked on c.Stdin cannot be interrupted, so this goroutine lives
+		// until the reader returns; upgrade if callers pass readers that never end.
+		go func() {
+			_, _ = io.Copy(stdin, c.Stdin) // errors mean the command ended or was killed
+			_ = stdin.Close()              // sends EOF
+		}()
+	}
 
-	// Wait also waits for the stdin copier, so it runs in a goroutine we can race against ctx.
+	// Wait runs in a goroutine we can race against ctx.
 	done := make(chan error, 1)
 	go func() { done <- sess.Wait() }()
 
