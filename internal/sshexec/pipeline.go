@@ -59,7 +59,8 @@ func (c *Client) runLine(ctx context.Context, name string, stdin io.Reader, time
 	}
 	res, err := runSession(runCtx, l.conn, cmd, line, c.killGrace, func() { c.discard(l) })
 	if c.reuse && openSessionFailed(err) && ctx.Err() == nil {
-		// No command was started, so the redial cannot run anything twice.
+		// The connection looked open but is not: redial once. No command was started, so the
+		// retry cannot run anything twice. Upstream's _rexec retries without end.
 		c.discard(l)
 		if l, err = c.getConn(ctx); err != nil {
 			return fail, err

@@ -118,37 +118,7 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 	}
 	line := remoteLine(c.sudoPath, cmd)
 
-	l, err := c.getConn(ctx)
-	if err != nil {
-		return fail, err
-	}
-	if !c.reuse {
-		defer c.closeConn(l.conn)
-	}
-
-	runCtx := ctx
-	if cmd.Timeout > 0 {
-		var cancel context.CancelFunc
-		runCtx, cancel = context.WithTimeoutCause(ctx, cmd.Timeout, command.ErrTimeout)
-		defer cancel()
-	}
-	res, err := runSession(runCtx, l.conn, cmd, line, c.killGrace, func() { c.discard(l) })
-	if c.reuse && openSessionFailed(err) && ctx.Err() == nil {
-		// The connection looked open but is not: redial once. No command was started, so
-		// the retry cannot run anything twice. Upstream's _rexec retries without end.
-		c.discard(l)
-		if l, err = c.getConn(ctx); err != nil {
-			return fail, err
-		}
-		res, err = runSession(runCtx, l.conn, cmd, line, c.killGrace, func() { c.discard(l) })
-	}
-	if c.reuse && err != nil && connectionLost(err) {
-		c.discard(l)
-		if !openSessionFailed(err) && !errors.Is(err, errStartCommand) {
-			err = fmt.Errorf("sshexec: connection to %s lost while the command was running: %w", c.addr(), errors.Unwrap(err))
-		}
-	}
-	return res, err
+	return c.runLine(ctx, cmd.Name, cmd.Stdin, cmd.Timeout, line)
 }
 
 // openSessionFailed reports whether err says the exec session could not be opened because the
