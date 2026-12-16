@@ -16,12 +16,17 @@
 
 ### Requirement: Options from the driver config
 
-`OptionsFromConfig(cfg *config.Config, defaults Options) (Options, error)` SHALL start from `defaults`. It SHALL set `Sudo` from `zfs.cli.sudoEnabled`, override each path with a non-empty `zfs.cli.paths.{zfs,zpool,sudo,chroot}` and set `Chroot` from `zfs.chroot`. A value of the wrong type SHALL return an error naming the key. Ports the option assembly of `controller-zfs-generic/index.js`, `freenas/ssh.js` and `zfs-local-ephemeral-inline/index.js` `getZetabyte`.
+`OptionsFromConfig(cfg *config.Config, defaults Options) (Options, error)` SHALL start from `defaults`, set `Sudo` from `zfs.cli.sudoEnabled` and override each path with a non-empty `zfs.cli.paths.{zfs,zpool,sudo,chroot}`. It SHALL NOT read `zfs.chroot`; `Chroot` stays as in `defaults`. A wrong-typed value SHALL return an error naming the key. Ports zfs-generic and freenas-ssh `getZetabyte`. zfs-local-ephemeral-inline sets `Chroot` itself (see design).
 
-#### Scenario: All keys read
+#### Scenario: Keys read
 
-- **WHEN** the config has `zfs.cli.sudoEnabled: true`, `zfs.cli.paths.zfs: /usr/local/sbin/zfs` and `zfs.chroot: /host`
-- **THEN** the options have `Sudo` true, `Paths.ZFS` `/usr/local/sbin/zfs`, `Chroot` `/host`, and the other paths come from `defaults`
+- **WHEN** the config has `zfs.cli.sudoEnabled: true` and `zfs.cli.paths.zfs: /usr/local/sbin/zfs`
+- **THEN** the options have `Sudo` true, `Paths.ZFS` `/usr/local/sbin/zfs`, and the other paths and `Chroot` come from `defaults`
+
+#### Scenario: zfs.chroot ignored
+
+- **WHEN** the config has `zfs.chroot: /host` and `defaults` has an empty `Chroot`
+- **THEN** the options have an empty `Chroot`, as upstream zfs-generic and freenas-ssh ignore that key
 
 #### Scenario: Missing section keeps defaults
 

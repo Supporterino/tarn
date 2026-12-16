@@ -17,9 +17,11 @@ classification and an in-memory fake exist. Upstream also runs `zfs send | zfs r
   `-o name,property,value,received,source` on `zfs get`, `all` for empty property lists, and the
   default list property sets. Upstream's `idempotent` tolerance (exists on create/snapshot/clone,
   missing on destroy, not mounted on unmount) is kept.
-- Options from the driver config: `zfs.cli.sudoEnabled`, `zfs.cli.paths.{zfs,zpool,sudo,chroot}`
-  and `zfs.chroot`, with upstream's default paths and the 10-minute command timeout. Commands are
-  prefixed `chroot <dir>` first and `sudo -n` outermost, as upstream `exec` does.
+- Options from the driver config: `zfs.cli.sudoEnabled` and `zfs.cli.paths.{zfs,zpool,sudo,chroot}`
+  (the keys zfs-generic and freenas-ssh read), with upstream's default paths and the 10-minute
+  command timeout. `zfs.chroot` is not read there; the client takes a `Chroot` option that
+  `zfs-local-ephemeral-inline` sets itself, including its `DEMOCRATIC_CSI_IS_CONTAINER` rule.
+  Commands are prefixed `chroot <dir>` first and `sudo -n` outermost, as upstream `exec` does.
 - Parsing of `-H -p` tables and `zfs get` rows. Values convert to `int64` and `bool`, with `-` and
   empty treated as unset. Helpers for snapshot and dataset names and user property detection.
 - A typed `*zfs.Error` with sentinels drivers branch on via `errors.Is`: `ErrNotExist`,
@@ -62,8 +64,8 @@ classification and an in-memory fake exist. Upstream also runs `zfs send | zfs r
   `internal/driver/zfs` (currently `doc.go` stubs). The `command` and `sshexec` packages gain new
   API; existing behaviour does not change.
 - No new modules (standard library only).
-- Config: reads `zfs.cli.sudoEnabled`, `zfs.cli.paths.*` and `zfs.chroot` (upstream keys,
-  unchanged meaning). No new keys and no env vars.
+- Config: reads `zfs.cli.sudoEnabled` and `zfs.cli.paths.*` (upstream keys, unchanged meaning);
+  `zfs.chroot` is left to the ephemeral-inline driver request. No new keys and no env vars.
 - Storage system: issues the same `zfs`/`zpool` commands upstream issues. ZFS property names and
   value formats are unchanged (`docs/compatibility.md` §5). `send | receive` runs as two
   processes (local) or a quoted remote pipeline instead of `/bin/sh -c`. This is listed as an

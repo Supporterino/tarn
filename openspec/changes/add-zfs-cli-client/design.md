@@ -122,11 +122,16 @@ type PipeRunner interface{ RunPipeline(ctx context.Context, p Pipeline) (Result,
 9. **One shared `zfs.API` interface in the client package.** The request requires that `zfstest`
    implements "the same interface". Request 10 may still declare a narrower consumer-side
    interface in `driver/zfs`, and both implementations satisfy it automatically.
-10. **`OptionsFromConfig` reads all three settings.** Upstream reads `zfs.chroot` only in
-    `zfs-local-ephemeral-inline`, and that driver applies its own path defaults and the
-    `DEMOCRATIC_CSI_IS_CONTAINER` rule. Driver requests pass their defaults and clear `Chroot`
-    where upstream ignores it. Empty config strings keep the default (upstream's constructor
-    replaces empty paths with its defaults).
+10. **`OptionsFromConfig` reads only `zfs.cli.sudoEnabled` and `zfs.cli.paths.*`.** These are
+    the keys upstream `controller-zfs-generic/index.js` and `freenas/ssh.js` `getZetabyte` read;
+    neither reads `zfs.chroot`, so a zfs-generic or freenas-ssh config that carries it must not
+    start chrooting. `OptionsFromConfig` therefore leaves `Chroot` as passed in `defaults`.
+    `zfs-local-ephemeral-inline` is the only upstream reader of `zfs.chroot`; its driver request
+    sets `Options.Chroot` itself, applies its own path defaults, does not read `sudoEnabled`, and
+    drops the chroot (and switches to `/usr/local/bin` paths) when
+    `DEMOCRATIC_CSI_IS_CONTAINER=true`, as `zfs-local-ephemeral-inline/index.js` `getZetabyte`
+    does. Empty config strings keep the default (upstream's constructor replaces empty paths with
+    its defaults). Task 1.6's title still lists `zfs.chroot` among the keys; the spec governs.
 11. **Property maps are emitted in sorted key order.** Upstream uses insertion order. Go maps have
     none, and ZFS applies all `-o`/`set` assignments of one command together, so only the argv
     order changes.
