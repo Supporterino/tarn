@@ -447,6 +447,7 @@ func TestRunTimeoutSilentHostOnOpen(t *testing.T) { // scenario: Timeout against
 	o := srv.options()
 	o.Host, o.Port = blackholeProxy(t, net.JoinHostPort(srv.Host(), strconv.Itoa(srv.Port())), &frozen)
 	c := newClient(t, o, Deps{})
+	c.killGrace = 200 * time.Millisecond
 	mustRun(t, c, command.Cmd{Name: "echo"}) // opens the shared connection
 	frozen.Store(true)
 	start := time.Now()
@@ -462,6 +463,35 @@ func TestRunTimeoutSilentHostOnOpen(t *testing.T) { // scenario: Timeout against
 	mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"again"}})
 	if got := srv.accepted.Load(); got != 2 {
 		t.Errorf("server accepted %d connections, want 2 (the dropped one and a redial)", got)
+	}
+}
+
+func TestRunTimeoutDuringOpenKeepsSharedConnection(t *testing.T) { // scenario: Timeout against a host that is slow to answer the channel open
+	srv := newTestServer(t, withOpenDelay(300*time.Millisecond))
+	c := newClient(t, srv.options(), Deps{})
+	mustRun(t, c, command.Cmd{Name: "echo"}) // opens the shared connection
+
+	srv.slowOpen.Store(true)
+	errCh := make(chan error, 1)
+	go func() {
+		_, err := c.Run(t.Context(), command.Cmd{Name: "hang", Timeout: 100 * time.Millisecond})
+		errCh <- err
+	}()
+	<-srv.delayed // the server holds that open back; the timeout fires while it is pending
+
+	// A second command on the same connection is unaffected.
+	if res := mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"other"}}); string(res.Stdout) != "other\n" {
+		t.Errorf("Run(echo other) stdout = %q, want %q", res.Stdout, "other\n")
+	}
+
+	err := <-errCh
+	var ee *command.ExitError
+	if !errors.As(err, &ee) || !ee.TimedOut || !errors.Is(err, command.ErrTimeout) {
+		t.Fatalf("Run(hang, Timeout) during a slow open = %v, want a timed out *command.ExitError wrapping ErrTimeout", err)
+	}
+	mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"again"}})
+	if got := srv.accepted.Load(); got != 1 {
+		t.Errorf("server accepted %d connections, want the shared 1", got)
 	}
 }
 

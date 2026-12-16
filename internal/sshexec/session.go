@@ -91,7 +91,8 @@ func remoteLine(sudoPath string, c command.Cmd) string {
 // (including its timeout cause) kills the remote command with SIGKILL and returns an
 // [*command.ExitError]. The connection stays usable unless the server does not acknowledge the
 // kill within killGrace; then abandon is called to drop it. Cancellation while the session is
-// still being opened or started drops the connection at once, as no kill can be sent.
+// still being opened or started waits up to killGrace for the open to return, then kills and
+// closes only that session; abandon is called only when the open does not return in time.
 //
 // Ported from src/utils/zfs_ssh_exec_client.js _rexec / _nexec.
 func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line string, killGrace time.Duration, abandon func()) (command.Result, error) {
@@ -133,10 +134,22 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 	select {
 	case o = <-openCh:
 	case <-ctx.Done():
-		// Closing the connection unblocks the goroutine; the next Run redials. The command may
-		// or may not have started, so it is reported like a killed one.
-		abandon()
-		if o = <-openCh; o.sess != nil {
+		// The command may or may not have started, so it is reported like a killed one. Give
+		// the open killGrace to finish: then only this session is killed and closed and the
+		// shared connection stays up. Only a host that stays silent costs the connection;
+		// closing it unblocks the goroutine and the next Run redials.
+		grace := time.NewTimer(killGrace)
+		defer grace.Stop()
+		select {
+		case o = <-openCh:
+		case <-grace.C:
+			abandon()
+			o = <-openCh
+		}
+		if o.sess != nil {
+			if o.err == nil {
+				_ = o.sess.Signal(ssh.SIGKILL) // best effort, as below
+			}
 			_ = o.sess.Close()
 		}
 		return ctxResult(ctx, fail)

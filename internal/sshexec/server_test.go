@@ -34,6 +34,7 @@ type serverConfig struct {
 	ignoreKeepalive       bool
 	onHang                func()
 	authDelay             time.Duration
+	openDelay             time.Duration
 }
 
 type serverOption func(*serverConfig)
@@ -84,6 +85,12 @@ func withAuthDelay(d time.Duration) serverOption {
 	return func(c *serverConfig) { c.authDelay = d }
 }
 
+// withOpenDelay sets how late the server answers the one session open that follows setting
+// testServer.slowOpen.
+func withOpenDelay(d time.Duration) serverOption {
+	return func(c *serverConfig) { c.openDelay = d }
+}
+
 // testServer is an in-process ssh server. It never runs a program: exec requests are parsed
 // with splitWords and answered by scripted handlers (see exec).
 type testServer struct {
@@ -93,8 +100,10 @@ type testServer struct {
 	cfg serverConfig
 
 	accepted, open, execs, keepalives atomic.Int32
-	authing, maxAuthing               atomic.Int32 // password checks in flight now, and at most (withAuthDelay)
-	dropped                           atomic.Bool  // the one-time drop of withDropAfterFirstCommand was used
+	authing, maxAuthing               atomic.Int32  // password checks in flight now, and at most (withAuthDelay)
+	dropped                           atomic.Bool   // the one-time drop of withDropAfterFirstCommand was used
+	slowOpen                          atomic.Bool   // set: the next session open is answered after cfg.openDelay
+	delayed                           chan struct{} // receives once when a slow open was taken (buffered 1)
 
 	mu    sync.Mutex
 	conns []net.Conn
@@ -133,7 +142,7 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 		sc.hostKey = newSigner(t)
 	}
 
-	s := &testServer{hostPub: sc.hostKey.PublicKey(), cfg: sc, words: map[string]int{}}
+	s := &testServer{hostPub: sc.hostKey.PublicKey(), cfg: sc, words: map[string]int{}, delayed: make(chan struct{}, 1)}
 	cfg := &ssh.ServerConfig{}
 	cfg.AddHostKey(sc.hostKey)
 	for _, k := range sc.extraKeys {
@@ -258,20 +267,34 @@ func (s *testServer) serveConn(nc net.Conn, cfg *ssh.ServerConfig) {
 			}
 		}
 	}()
-	for nch := range chans {
-		if nch.ChannelType() != "session" {
-			_ = nch.Reject(ssh.UnknownChannelType, "only session channels")
-			continue
-		}
+	accept := func(nch ssh.NewChannel) {
 		ch, creqs, err := nch.Accept()
 		if err != nil {
-			continue
+			return
 		}
 		s.wg.Add(1)
 		go func() {
 			defer s.wg.Done()
 			s.serveSession(ch, creqs, func() { _ = nc.Close() })
 		}()
+	}
+	for nch := range chans {
+		if nch.ChannelType() != "session" {
+			_ = nch.Reject(ssh.UnknownChannelType, "only session channels")
+			continue
+		}
+		if s.slowOpen.CompareAndSwap(true, false) {
+			// Answer this one open late, off the loop so other channels are served meanwhile.
+			s.delayed <- struct{}{}
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				time.Sleep(s.cfg.openDelay)
+				accept(nch)
+			}()
+			continue
+		}
+		accept(nch)
 	}
 }
 
