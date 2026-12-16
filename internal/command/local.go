@@ -116,6 +116,11 @@ func (l Local) Run(ctx context.Context, c Cmd) (Result, error) {
 	if err == nil {
 		return res, nil
 	}
+	// The process exited 0 but a child kept stdout or stderr open past WaitDelay: the command
+	// succeeded, so a zero exit stays a nil error (output may be cut off).
+	if errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState.Success() {
+		return res, nil
+	}
 	if runCtx.Err() != nil {
 		res.ExitCode = -1
 		if ctx.Err() == nil && errors.Is(context.Cause(runCtx), ErrTimeout) {

@@ -13,6 +13,28 @@ import (
 	"time"
 )
 
+// scenario: a zero exit with a child holding stdout open returns a nil error
+func TestLocalRun_zeroExitWithChildHoldingStdout(t *testing.T) {
+	start := time.Now()
+	res, err := Local{KillGrace: 200 * time.Millisecond}.Run(t.Context(), Cmd{
+		Name: "sh",
+		// The background sleep inherits stdout, so Wait hits WaitDelay after the leader exits 0.
+		Args: []string{"-c", "echo ok; sleep 3 & exit 0"},
+	})
+	if err != nil {
+		t.Fatalf("Run(echo ok; sleep 3 &) error = %v, want nil", err)
+	}
+	if res.ExitCode != 0 {
+		t.Errorf("Run(echo ok; sleep 3 &) ExitCode = %d, want 0", res.ExitCode)
+	}
+	if got := string(res.Stdout); got != "ok\n" {
+		t.Errorf("Run(echo ok; sleep 3 &) Stdout = %q, want %q", got, "ok\n")
+	}
+	if d := time.Since(start); d > 2500*time.Millisecond {
+		t.Errorf("Run(echo ok; sleep 3 &) took %v, want about KillGrace", d)
+	}
+}
+
 // scenario: SIGKILL reaches group members that outlive the leader
 func TestLocalRun_killsGroupMemberIgnoringTerm(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "child.pid")
