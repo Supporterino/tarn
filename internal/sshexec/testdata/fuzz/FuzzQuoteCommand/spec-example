@@ -1,0 +1,2 @@
+go test fuzz v1
+string("zfs\x00set\x00a=b c\x00\x00it's\x00$HOME")
