@@ -60,9 +60,9 @@ Environment variables read by upstream that the port honours with the same meani
 | `KUBERNETES_SERVICE_HOST`/`_PORT` | presence selects the `kubernetes` volume context driver |
 | `CONTAINER_SANDBOX_MOUNT_POINT` | Windows HostProcess path prefix |
 | `DEMOCRATIC_CSI_IS_CONTAINER` | running inside the published image |
-| `MOUNT_DEFAULT_TIMEOUT`, `FILESYSTEM_DEFAULT_TIMEOUT`, `ISCSI_DEFAULT_TIMEOUT`, `NVMEOF_DEFAULT_TIMEOUT`, `RESTIC_DEFAULT_TIMEOUT`, `KOPIA_DEFAULT_TIMEOUT` | per-tool command timeouts (ms) |
+| `MOUNT_DEFAULT_TIMEOUT`, `FILESYSTEM_DEFAULT_TIMEOUT`, `ISCSI_DEFAULT_TIMEOUT`, `NVMEOF_DEFAULT_TIMEOUT`, `RESTIC_DEFAULT_TIMEOUT`, `KOPIA_DEFAULT_TIMEOUT` | per-tool command timeouts in ms; digits only, `0` or empty keeps the default, any other value logs `invalid <VAR> set: <value>` and keeps the default (ported from `src/utils/mount.js`). Defaults: mount, iSCSI, NVMe-oF 30 s; restic, kopia 90 s; filesystem none |
 | `FILESYSTEM_TYPE_DETECTION_STRATEGY` | how the fs type of a device is detected |
-| `SSH_REUSE_CONNECTION` | reuse one ssh connection for commands |
+| `SSH_REUSE_CONNECTION` | one connection per `sshConnection` is reused for all commands unless the value is exactly `0`; then every command gets its own connection (upstream `exec`/`_nexec`) |
 
 Node.js-only variables (`NODE_OPTIONS_CSI_*`, `MANUAL_GC*`, `LOG_MEMORY_USAGE*`,
 `LOG_GRPC_SESSIONS`, `GRPC_IMPLEMENTATION`, `NODE_ENV`) are accepted and ignored; the port logs
@@ -86,6 +86,12 @@ Source: `bin/democratic-csi`, `src/utils/general.js` (`expandenv`).
   code and is the test oracle.
 - New Tarn-only settings live under a top-level `tarn` key, which upstream ignores (so a config
   stays usable with the upstream image). The first one is `tarn.controller.locking` (ADR 0016).
+- `sshConnection` keys read: `host`, `port` (22), `username`, `password`, `privateKey`,
+  `passphrase` (for encrypted keys, as ssh2), `keepaliveInterval` (ms, 10000; 0 disables),
+  `readyTimeout` (ms, 20000), plus the Tarn-only `hostKey` and `knownHostsFile` (ADR 0018; the
+  one exception to the "under `tarn`" rule; mutually exclusive; without either, any host key is
+  accepted as upstream does). Numbers are accepted for string keys (a JSON-coerced
+  `password: "123456"` stays `123456`).
 - Unknown keys are ignored. Every file in `examples/*.yaml` (driver configs) and
   `ci/configs/**/*.yaml` must load and select its driver.
 - Top-level keys in use: `driver`, `instance_id`, `service`, `csi`, `node`, `zfs`,
@@ -261,3 +267,7 @@ port node and the reverse.
 | `getMergedDriverOptions` shallow-copies the options and `_.set`s into the shared `zfs` object, so one StorageClass's `zvolBlocksize` leaks into later CreateVolume calls | Overlays (still only `zfs.zvolBlocksize`) are applied to a deep copy of the config; the loaded config never changes | The leak is a bug; the allow-list and values are unchanged. |
 | `getNormalizedParameters` result depends on the iteration order of the parameter object (random, since external-provisioner builds it from a Go map) | Deterministic precedence `democratic-csi.org/<instance_id>/` > `democratic-csi.org/<driver>/` > `democratic-csi.org/` > unprefixed key | The order upstream's comment documents; the prefixes are unchanged. |
 | `findPVByDriverHandle` (`src/driver/index.js` `getDerivedVolumeContext`) reads `item.spec.csi.driver` on every PersistentVolume and throws a `TypeError` when the cluster has a PV without a CSI source | `internal/kube` `FindPVByVolumeHandle` skips PVs without `spec.csi` | A crash fix; nothing relies on the error. |
+| `SshClient._rexec` retries forever (every 1 s) while the connection reports "Not connected" | One redial when opening the session fails; a command that already started is never re-sent; a lost connection mid-command is an error | A non-idempotent command (`zfs destroy`) must never run twice, and a dead host must not hang a CSI call. |
+| `sudo <cmd>` | `sudo -n <cmd>` (sudo path configurable) | A password prompt fails at once instead of hanging the call. |
+| `*_DEFAULT_TIMEOUT` other than `MOUNT_` is passed raw to `spawn`, which rejects a string timeout (any set value broke the tool) | One rule for all six: digits = ms, `0` keeps the default, anything else warns `invalid <VAR> set: <value>` and keeps the default | The `mount.js` rule is the only one that worked. |
+| `FILESYSTEM_DEFAULT_TIMEOUT` is read but its use is commented out in `filesystem.js` | Applied when set; the default is still no timeout | The variable is documented; honouring it is what operators expect. |

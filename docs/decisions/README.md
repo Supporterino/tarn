@@ -22,3 +22,4 @@ number and adds a row here in the same change.
 | [0015](0015-tarn-identity-and-legacy-identifiers.md) | Tarn identity, legacy identifiers and the compatibility promise |
 | [0016](0016-multi-replica-controllers.md) | Multiple controller replicas: Lease-backed locks, stateless pagination |
 | [0017](0017-releases-and-versions.md) | Releases: changie change files, a release PR, versions without "v" |
+| [0018](0018-ssh-host-key-verification.md) | SSH host keys: accept any by default, opt-in verification under sshConnection |

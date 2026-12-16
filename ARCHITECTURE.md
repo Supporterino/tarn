@@ -162,11 +162,13 @@ All storage and node tooling (`zfs`, `zpool`, `iscsiadm`, `nvme`, `mount`, `mkfs
 ```go
 // internal/command
 type Cmd struct {
-	Name  string
-	Args  []string
-	Stdin io.Reader
-	Env   []string
-	Sudo  bool
+	Name    string
+	Args    []string
+	Stdin   io.Reader
+	Env     []string
+	Dir     string
+	Sudo    bool
+	Timeout time.Duration // >0 bound, 0 runner default, <0 none
 }
 
 type Runner interface {
@@ -174,8 +176,8 @@ type Runner interface {
 }
 ```
 
-- `command.Local` uses `exec.CommandContext`; `sshexec.Client` runs the same argv over a pooled
-  ssh connection, quoting each argument for the remote POSIX shell in exactly one place.
+- `command.Local` uses `exec.CommandContext`; `sshexec.Client` runs the same argv over one shared
+  ssh connection per `sshConnection`, quoting each argument for the remote POSIX shell in exactly one place.
 - No call site builds a shell string. Upstream builds command strings in places (for example
   `targetcli` and `pcs` scripts); the port passes structured input (stdin or argv) instead and
   keeps the produced remote commands byte-compatible where the remote tool requires it.
