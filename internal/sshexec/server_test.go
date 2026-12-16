@@ -35,6 +35,7 @@ type serverConfig struct {
 	onHang                func()
 	authDelay             time.Duration
 	openDelay             time.Duration
+	pipeline              func(line string) (status uint32, stdout, stderr string)
 }
 
 type serverOption func(*serverConfig)
@@ -89,6 +90,11 @@ func withAuthDelay(d time.Duration) serverOption {
 // testServer.slowOpen.
 func withOpenDelay(d time.Duration) serverOption {
 	return func(c *serverConfig) { c.openDelay = d }
+}
+
+// withPipeline answers every exec line that contains " | " with f instead of dispatching it.
+func withPipeline(f func(line string) (uint32, string, string)) serverOption {
+	return func(c *serverConfig) { c.pipeline = f }
 }
 
 // testServer is an in-process ssh server. It never runs a program: exec requests are parsed
@@ -348,6 +354,12 @@ func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan 
 			drop()
 		}
 	}()
+	if s.cfg.pipeline != nil && strings.Contains(line, " | ") {
+		status, stdout, stderr := s.cfg.pipeline(line)
+		_, _ = io.WriteString(ch, stdout)
+		writeExit(ch, status, stderr)
+		return
+	}
 	words, err := splitWords(line)
 	if err != nil {
 		writeExit(ch, 2, "bad line\n")
