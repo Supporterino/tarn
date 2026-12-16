@@ -27,6 +27,7 @@ type serverConfig struct {
 	passwordOK bool
 	authKeys   []ssh.PublicKey
 	hostKey    ssh.Signer
+	extraKeys  []ssh.Signer
 
 	dropAfterFirstCommand bool
 	dropDuringHang        bool
@@ -48,6 +49,11 @@ func withAuthorizedKey(key ssh.PublicKey) serverOption {
 // withHostKey sets the server's host key signer.
 func withHostKey(s ssh.Signer) serverOption {
 	return func(c *serverConfig) { c.hostKey = s }
+}
+
+// withExtraHostKeys adds host keys of other types next to the one from withHostKey.
+func withExtraHostKeys(s ...ssh.Signer) serverOption {
+	return func(c *serverConfig) { c.extraKeys = append(c.extraKeys, s...) }
 }
 
 // withDropAfterFirstCommand makes the server close the TCP connection of the first command it
@@ -116,6 +122,9 @@ func newTestServer(t *testing.T, opts ...serverOption) *testServer {
 
 	cfg := &ssh.ServerConfig{}
 	cfg.AddHostKey(sc.hostKey)
+	for _, k := range sc.extraKeys {
+		cfg.AddHostKey(k)
+	}
 	if sc.passwordOK {
 		cfg.PasswordCallback = func(c ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
 			if c.User() == sc.user && string(pw) == sc.pass {

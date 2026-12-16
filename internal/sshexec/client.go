@@ -88,8 +88,11 @@ func New(opts Options, deps Deps) (*Client, error) {
 		}
 	}
 	return &Client{
-		opts:     opts,
-		cfg:      &ssh.ClientConfig{User: opts.Username, Auth: auth, HostKeyCallback: hostKey},
+		opts: opts,
+		cfg: &ssh.ClientConfig{
+			User: opts.Username, Auth: auth, HostKeyCallback: hostKey,
+			HostKeyAlgorithms: hostKeyAlgorithms(opts, hostKey, net.JoinHostPort(opts.Host, strconv.Itoa(opts.Port))),
+		},
 		logger:   logger,
 		sudoPath: deps.SudoPath,
 		reuse:    reuse,

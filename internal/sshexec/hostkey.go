@@ -1,9 +1,12 @@
 package sshexec
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
@@ -41,4 +44,53 @@ func hostKeyCallback(o Options) (ssh.HostKeyCallback, error) {
 		}
 		return nil
 	}, nil
+}
+
+// hostKeyAlgorithms returns the host key algorithms to offer the server at addr, so it
+// presents the key type the user pinned: x/crypto otherwise asks for its preferred type, and a
+// server with several host keys then answers with a key the check cannot match. It returns nil
+// (library default) when nothing is pinned or known_hosts has no entry for addr. cb must be
+// the callback hostKeyCallback built for o.
+func hostKeyAlgorithms(o Options, cb ssh.HostKeyCallback, addr string) []string {
+	var types []string
+	switch {
+	case o.HostKey != "":
+		pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(o.HostKey))
+		if err != nil {
+			return nil
+		}
+		types = []string{pub.Type()}
+	case o.KnownHostsFile != "":
+		// A key that cannot be listed makes the callback fail with the entries known for addr.
+		probe, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			return nil
+		}
+		pub, err := ssh.NewPublicKey(probe)
+		if err != nil {
+			return nil
+		}
+		var kerr *knownhosts.KeyError
+		if !errors.As(cb(addr, &net.TCPAddr{}, pub), &kerr) {
+			return nil
+		}
+		for _, k := range kerr.Want {
+			types = append(types, k.Key.Type())
+		}
+	}
+	var algs []string
+	for _, t := range types {
+		var add []string
+		if t == ssh.KeyAlgoRSA {
+			add = []string{ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA}
+		} else {
+			add = []string{t}
+		}
+		for _, a := range add {
+			if !slices.Contains(algs, a) {
+				algs = append(algs, a)
+			}
+		}
+	}
+	return algs
 }
