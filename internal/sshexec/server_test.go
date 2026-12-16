@@ -1,0 +1,343 @@
+package sshexec
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"errors"
+	"io"
+	"net"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/ssh"
+)
+
+const (
+	testUser = "root"
+	testPass = "s3cret!"
+)
+
+// serverConfig is what newTestServer's options set.
+type serverConfig struct {
+	user, pass string
+	passwordOK bool
+	authKeys   []ssh.PublicKey
+	hostKey    ssh.Signer
+}
+
+type serverOption func(*serverConfig)
+
+// withPassword makes the server accept user/pass.
+func withPassword(user, pass string) serverOption {
+	return func(c *serverConfig) { c.user, c.pass, c.passwordOK = user, pass, true }
+}
+
+// withAuthorizedKey makes the server accept public key authentication with key.
+func withAuthorizedKey(key ssh.PublicKey) serverOption {
+	return func(c *serverConfig) { c.authKeys = append(c.authKeys, key) }
+}
+
+// withHostKey sets the server's host key signer.
+func withHostKey(s ssh.Signer) serverOption {
+	return func(c *serverConfig) { c.hostKey = s }
+}
+
+// testServer is an in-process ssh server. It never runs a program: exec requests are parsed
+// with splitWords and answered by scripted handlers (see exec).
+type testServer struct {
+	ln      net.Listener
+	hostPub ssh.PublicKey
+
+	accepted, open, execs atomic.Int32
+
+	mu    sync.Mutex
+	conns []net.Conn
+	lines []string
+
+	wg sync.WaitGroup
+}
+
+func newSigner(t *testing.T) ssh.Signer {
+	t.Helper()
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := ssh.NewSignerFromKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// newTestServer starts a server on 127.0.0.1:0. Without auth options it accepts testUser /
+// testPass. Its cleanup closes every connection and waits for all server goroutines; register
+// client cleanups after it so clients close first.
+func newTestServer(t *testing.T, opts ...serverOption) *testServer {
+	t.Helper()
+	var sc serverConfig
+	for _, o := range opts {
+		o(&sc)
+	}
+	if !sc.passwordOK && len(sc.authKeys) == 0 {
+		withPassword(testUser, testPass)(&sc)
+	}
+	if sc.hostKey == nil {
+		sc.hostKey = newSigner(t)
+	}
+
+	cfg := &ssh.ServerConfig{}
+	cfg.AddHostKey(sc.hostKey)
+	if sc.passwordOK {
+		cfg.PasswordCallback = func(c ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
+			if c.User() == sc.user && string(pw) == sc.pass {
+				return nil, nil
+			}
+			return nil, errors.New("denied")
+		}
+	}
+	if len(sc.authKeys) > 0 {
+		cfg.PublicKeyCallback = func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+			for _, k := range sc.authKeys {
+				if string(k.Marshal()) == string(key.Marshal()) {
+					return nil, nil
+				}
+			}
+			return nil, errors.New("denied")
+		}
+	}
+
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &testServer{ln: ln, hostPub: sc.hostKey.PublicKey()}
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		for {
+			nc, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			s.accepted.Add(1)
+			s.open.Add(1)
+			s.mu.Lock()
+			s.conns = append(s.conns, nc)
+			s.mu.Unlock()
+			s.wg.Add(1)
+			go func() {
+				defer s.wg.Done()
+				defer s.open.Add(-1)
+				s.serveConn(nc, cfg)
+			}()
+		}
+	}()
+	t.Cleanup(s.close)
+	return s
+}
+
+func (s *testServer) close() {
+	_ = s.ln.Close()
+	s.mu.Lock()
+	for _, c := range s.conns {
+		_ = c.Close()
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
+}
+
+// Host and Port are the listening address.
+func (s *testServer) Host() string { return "127.0.0.1" }
+func (s *testServer) Port() int    { return s.ln.Addr().(*net.TCPAddr).Port }
+
+// Lines returns the exec payloads received so far.
+func (s *testServer) Lines() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.lines)
+}
+
+// options returns client options for this server with the default password login.
+func (s *testServer) options() Options {
+	return Options{
+		Host: s.Host(), Port: s.Port(), Username: testUser, Password: testPass,
+		ReadyTimeout: 5 * time.Second,
+	}
+}
+
+func (s *testServer) serveConn(nc net.Conn, cfg *ssh.ServerConfig) {
+	defer func() { _ = nc.Close() }()
+	sc, chans, reqs, err := ssh.NewServerConn(nc, cfg)
+	if err != nil {
+		return
+	}
+	defer func() { _ = sc.Close() }()
+	s.wg.Add(1)
+	go func() { // global requests: keep-alives are counted here from task 1.7 on
+		defer s.wg.Done()
+		ssh.DiscardRequests(reqs)
+	}()
+	for nch := range chans {
+		if nch.ChannelType() != "session" {
+			_ = nch.Reject(ssh.UnknownChannelType, "only session channels")
+			continue
+		}
+		ch, creqs, err := nch.Accept()
+		if err != nil {
+			continue
+		}
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			s.serveSession(ch, creqs)
+		}()
+	}
+}
+
+// serveSession handles the requests of one session channel. exec runs in its own goroutine so
+// a "signal" request can reach a running "hang".
+func (s *testServer) serveSession(ch ssh.Channel, reqs <-chan *ssh.Request) {
+	defer func() { _ = ch.Close() }()
+	signalled := make(chan struct{}, 1)
+	closed := make(chan struct{})
+	var execWG sync.WaitGroup
+	defer execWG.Wait()
+	for req := range reqs {
+		switch req.Type {
+		case "exec":
+			var p struct{ Command string }
+			if err := ssh.Unmarshal(req.Payload, &p); err != nil {
+				_ = req.Reply(false, nil)
+				continue
+			}
+			s.execs.Add(1)
+			s.mu.Lock()
+			s.lines = append(s.lines, p.Command)
+			s.mu.Unlock()
+			_ = req.Reply(true, nil)
+			execWG.Add(1)
+			go func() {
+				defer execWG.Done()
+				s.exec(ch, p.Command, signalled, closed)
+			}()
+		case "signal":
+			select {
+			case signalled <- struct{}{}:
+			default:
+			}
+		default:
+			if req.WantReply {
+				_ = req.Reply(false, nil)
+			}
+		}
+	}
+	close(closed)
+}
+
+// exec answers one command line. It strips an optional "cd dir &&" prefix, "sudo -n" and
+// "env K=V..." and dispatches on the program: echo, cat, fail, sigkill, hang; anything else
+// gets stderr and status 127.
+func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan struct{}) {
+	defer func() { _ = ch.Close() }()
+	words, err := splitWords(line)
+	if err != nil {
+		writeExit(ch, 2, "bad line\n")
+		return
+	}
+	if i := slices.Index(words, "&&"); i >= 0 {
+		words = words[i+1:]
+	}
+	if len(words) >= 2 && words[0] == "sudo" && words[1] == "-n" {
+		words = words[2:]
+	}
+	if len(words) > 0 && words[0] == "env" {
+		words = words[1:]
+		for len(words) > 0 && strings.Contains(words[0], "=") {
+			words = words[1:]
+		}
+	}
+	if len(words) == 0 {
+		writeExit(ch, 127, "empty command\n")
+		return
+	}
+	switch words[0] {
+	case "echo":
+		_, _ = io.WriteString(ch, strings.Join(words[1:], " ")+"\n")
+		sendStatus(ch, 0)
+	case "cat":
+		_, _ = io.Copy(ch, ch)
+		sendStatus(ch, 0)
+	case "fail":
+		writeExit(ch, 3, "bad thing\n")
+	case "sigkill":
+		sendSignal(ch, "KILL")
+	case "hang":
+		select {
+		case <-signalled:
+			sendSignal(ch, "KILL")
+		case <-closed:
+		}
+	default:
+		writeExit(ch, 127, words[0]+": command not found\n")
+	}
+}
+
+func writeExit(ch ssh.Channel, status uint32, stderr string) {
+	_, _ = io.WriteString(ch.Stderr(), stderr)
+	sendStatus(ch, status)
+}
+
+func sendStatus(ch ssh.Channel, status uint32) {
+	_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{status}))
+}
+
+func sendSignal(ch ssh.Channel, sig string) {
+	_, _ = ch.SendRequest("exit-signal", false, ssh.Marshal(struct {
+		Signal      string
+		CoreDumped  bool
+		Error, Lang string
+	}{Signal: sig}))
+}
+
+// silentListener accepts TCP connections and never speaks ssh, until cleanup. It returns the
+// host and port.
+func silentListener(t *testing.T) (string, int) {
+	t.Helper()
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		mu    sync.Mutex
+		conns []net.Conn
+		wg    sync.WaitGroup
+	)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			conns = append(conns, c)
+			mu.Unlock()
+		}
+	}()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		wg.Wait()
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range conns {
+			_ = c.Close()
+		}
+	})
+	return "127.0.0.1", ln.Addr().(*net.TCPAddr).Port
+}
