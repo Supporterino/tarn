@@ -3,8 +3,13 @@ package sshexec
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
+	"net"
 	"testing"
 	"time"
+
+	"golang.org/x/crypto/ssh"
 
 	"github.com/Supporterino/tarn/internal/command"
 )
@@ -91,5 +96,35 @@ func TestReconnectServerGone(t *testing.T) { // scenario: redial failure is a pl
 	}
 	if ctx.Err() != nil {
 		t.Errorf("Run with the server gone did not return within 5s")
+	}
+}
+
+// scenario: redial and rewrap are chosen by error identity, not message text.
+func TestRetryClassification(t *testing.T) {
+	refused := &ssh.OpenChannelError{Reason: ssh.Prohibited, Message: "no"}
+	tests := []struct {
+		name       string
+		err        error
+		openFailed bool
+		lost       bool
+	}{
+		{"nil", nil, false, false},
+		{"open session on dead link", fmt.Errorf("%w: %w", errOpenSession, io.EOF), true, true},
+		{"open session closed conn", fmt.Errorf("%w: %w", errOpenSession, net.ErrClosed), true, true},
+		{"open session refused by server", fmt.Errorf("%w: %w", errOpenSession, refused), false, false},
+		{"start command lost", fmt.Errorf("%w: %w", errStartCommand, io.EOF), false, true},
+		{"lost mid-command", fmt.Errorf("sshexec: connection lost during command: %w", &ssh.ExitMissingError{}), false, true},
+		{"same text, no sentinel", errors.New("sshexec: open session: EOF"), false, false},
+		{"unrelated", errors.New("boom"), false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := openSessionFailed(tc.err); got != tc.openFailed {
+				t.Errorf("openSessionFailed(%v) = %v, want %v", tc.err, got, tc.openFailed)
+			}
+			if got := connectionLost(tc.err); got != tc.lost {
+				t.Errorf("connectionLost(%v) = %v, want %v", tc.err, got, tc.lost)
+			}
+		})
 	}
 }

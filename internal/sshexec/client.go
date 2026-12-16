@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -141,7 +140,7 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 	}
 	if c.reuse && err != nil && connectionLost(err) {
 		c.discard(l)
-		if !openSessionFailed(err) && !strings.HasPrefix(err.Error(), "sshexec: start command:") {
+		if !openSessionFailed(err) && !errors.Is(err, errStartCommand) {
 			err = fmt.Errorf("sshexec: connection to %s lost while the command was running: %w", c.addr(), errors.Unwrap(err))
 		}
 	}
@@ -150,10 +149,10 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 
 // openSessionFailed reports whether err says the exec session could not be opened because the
 // connection is broken (an explicit refusal by the server leaves the connection usable).
-// session.go returns that failure as a plain error with this prefix.
+// session.go wraps that failure with errOpenSession.
 func openSessionFailed(err error) bool {
 	var oce *ssh.OpenChannelError
-	return err != nil && strings.HasPrefix(err.Error(), "sshexec: open session:") && !errors.As(err, &oce)
+	return errors.Is(err, errOpenSession) && !errors.As(err, &oce)
 }
 
 // connectionLost reports whether err means the connection itself is gone: the transport ended

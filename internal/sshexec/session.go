@@ -13,6 +13,14 @@ import (
 	"github.com/Supporterino/tarn/internal/command"
 )
 
+// errOpenSession and errStartCommand mark the two failures [Client.Run] treats specially: a
+// session that could not be opened (redial once) and a command that may have started
+// (never re-sent). They are matched with errors.Is, so the message text is free to change.
+var (
+	errOpenSession  = errors.New("sshexec: open session")
+	errStartCommand = errors.New("sshexec: start command")
+)
+
 // validateCmd rejects a command that cannot be sent as a POSIX shell line: a NUL byte in any
 // part, or an Env entry that is not NAME=value. sshd's AcceptEnv would refuse ssh "env"
 // requests, so the environment travels as an env(1) prefix and must be well formed.
@@ -87,7 +95,7 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 	fail := command.Result{ExitCode: -1}
 	sess, err := conn.NewSession()
 	if err != nil {
-		return fail, fmt.Errorf("sshexec: open session: %w", err)
+		return fail, fmt.Errorf("%w: %w", errOpenSession, err)
 	}
 	defer func() { _ = sess.Close() }() // already closed after a kill; the error carries no information
 
@@ -102,7 +110,7 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 		}
 	}
 	if err := sess.Start(line); err != nil {
-		return fail, fmt.Errorf("sshexec: start command: %w", err)
+		return fail, fmt.Errorf("%w: %w", errStartCommand, err)
 	}
 	if stdin != nil {
 		// shortcut: a Read blocked on c.Stdin cannot be interrupted, so this goroutine lives
