@@ -1,0 +1,54 @@
+## 1. tarn
+
+- [ ] 1.1 command: `Pipeline{From, To Cmd; Timeout}` with `Validate` (rejects non-nil `To.Stdin`, non-empty `Dir` in either stage, NUL bytes) and the `PipeRunner` interface, with doc comments citing `src/utils/zfs.js` `send_receive`; table tests for `Validate` (command-runner spec: Pipeline type and PipeRunner interface)
+  - repo: tarn
+  - deps: none
+  - touches: internal/command/pipeline.go, internal/command/pipeline_test.go
+- [ ] 1.2 command: `Local.RunPipeline`: validate, start both stages as argv joined by `os.Pipe` (per-stage sudo prefix and env, no shell), Stdout from `To`, Stderr `From` then `To`, ExitCode rule, `*ExitError` when either stage fails, start failure of one stage kills the other, `Pipeline.Timeout`/`DefaultTimeout` and cancellation kill both process groups; tests with `printf`, `cat`, `false`, `sleep` by argv and goleak (command-runner spec: Local pipeline; Local pipeline timeout and cancellation)
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/command/pipeline_local.go, internal/command/pipeline_local_test.go, internal/command/local_unix.go, internal/command/local_other.go
+- [ ] 1.3 command: `Fake.RunPipeline`: validate, match one expectation with argv `From… "|" To…`, `Stdin` matched against `From.Stdin`, same canned-result, strict and lenient behaviour as `Run`, two `Call`s recorded (From, To); self-tests through the recording fake `testing.TB` (command-runner spec: Fake pipeline)
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/command/fake.go, internal/command/fake_pipeline_test.go
+- [ ] 1.4 sshexec: `Client.RunPipeline` implementing `command.PipeRunner`: validate (no session on error), one line `remoteLine(From) + " | " + remoteLine(To)` through the existing quoting, same connection, reconnect, timeout (`Pipeline.Timeout`) and kill handling as `Run`, exit status mapping; extend the test server so a pipeline line is recorded and answered by a scripted handler; tests for the exact line, non-zero status with stderr, and invalid pipeline (ssh-runner spec: Remote pipeline)
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/sshexec/pipeline.go, internal/sshexec/pipeline_test.go, internal/sshexec/server_test.go
+- [ ] 1.5 driver/zfs: exported constants for the 21 `democratic-csi:*` property names and the two `volume-source-for-*` prefixes (citing `controller-zfs/index.js`, `controller-zfs-generic/index.js`, `freenas/api.js`, `freenas/websocket/share.js`); a test that parses the §5 code block and prefixes of `docs/compatibility.md` and compares sets; doc.go keeps its status line (the controller is request 10) but names the constants (zfs-properties spec)
+  - repo: tarn
+  - deps: none
+  - touches: internal/driver/zfs/properties.go, internal/driver/zfs/properties_test.go, internal/driver/zfs/doc.go
+- [ ] 1.6 clients/zfs: package doc (status line removed, `src/utils/zfs.js` cited), `Op` constants, `*Error` (Error/Is/Unwrap), sentinels, `Classify`, `IdempotentTolerates`, `ErrorString`, dataset-name helpers, `Value` (IsSet/Int64/Bool), `IsPropertyValueSet`, `IsUserProperty`, `DefaultZFSListProperties`/`DefaultZpoolListProperties` (fresh slices), `GenerateZvolSize`, `Paths`/`Options` with defaults and `OptionsFromConfig` (zfs.cli.sudoEnabled, zfs.cli.paths.*, zfs.chroot, typed errors naming the key); stderr fixtures under `testdata/stderr/` (one file per sentinel plus `unknown.txt`, `#` comment naming the OpenZFS version); table tests (zfs-client spec: Options from the driver config, Error type, Error classification, Idempotent tolerance rule, Dataset name helpers, Typed values, Property sets and user properties, Zvol size, Zvol block size names)
+  - repo: tarn
+  - deps: none
+  - touches: internal/clients/zfs/doc.go, internal/clients/zfs/errors.go, internal/clients/zfs/errors_test.go, internal/clients/zfs/helpers.go, internal/clients/zfs/helpers_test.go, internal/clients/zfs/value.go, internal/clients/zfs/value_test.go, internal/clients/zfs/options.go, internal/clients/zfs/options_test.go, internal/clients/zfs/testdata/stderr/**
+- [ ] 1.7 clients/zfs: `ListResult`, `Property`, `ParseTable` (trim, split lines, skip empty, split tabs, index by property with "" for missing columns) and `ParsePropertyList` (dataset → property → value/received/source); recorded fixtures `testdata/zfs-list-Hp.txt`, `zfs-get-Hp.txt`, `zpool-list-Hp.txt`, `zpool-status.txt` with the OpenZFS version comment, including a JSON user property value and `-` values; parsing tests (zfs-client spec: zfs list parsing, zfs get parsing)
+  - repo: tarn
+  - deps: 1.6
+  - touches: internal/clients/zfs/parse.go, internal/clients/zfs/parse_test.go, internal/clients/zfs/testdata/*.txt
+- [ ] 1.8 clients/zfs: `Client`, `New` (defaults), the private exec path (chroot then `sudo -n` prefix, `Cmd.Timeout`, wrapping runner errors in `*Error` with `Classify`, idempotent tolerance), option structs and the mutation methods `Create` (incl. `-s`), `Destroy` (`-p` always), `Snapshot`, `Rollback`, `Clone`, `Promote`, `Rename`, `Set` (sorted, empty = no call), `Inherit`, `Unmount` (never `-f`), `Upgrade`, `Remap`; argv tests against a strict `command.Fake` for every method, with and without sudo, with chroot, and idempotent on/off (zfs-client spec: Client options and defaults, Chroot and sudo prefix, Property values are passed verbatim, zfs create, Idempotent tolerance, zfs destroy, zfs snapshot and rollback, zfs clone promote and rename, zfs set and inherit, zfs unmount upgrade and remap)
+  - repo: tarn
+  - deps: 1.6
+  - touches: internal/clients/zfs/client.go, internal/clients/zfs/client_test.go, internal/clients/zfs/zfs.go, internal/clients/zfs/zfs_test.go
+- [ ] 1.9 clients/zfs: `List` (ListOptions incl. Depth>0, Types, SortAsc/SortDesc, default properties, optional dataset), `Get` (GetOptions, `all` default), `ZpoolList`, `ZpoolGet`, `ZpoolStatus` (state line, `UNKNOWN` on failure) and the 22 `Zpool*` stubs returning wrapped `errors.ErrUnsupported`; argv tests with sudo/chroot variants and parsing through the recorded fixtures (zfs-client spec: zfs list arguments, zfs get arguments, zpool list, zpool get, zpool status, Unported zpool subcommands)
+  - repo: tarn
+  - deps: 1.7, 1.8
+  - touches: internal/clients/zfs/query.go, internal/clients/zfs/query_test.go, internal/clients/zfs/zpool.go, internal/clients/zfs/zpool_test.go
+- [ ] 1.10 clients/zfs: `SendReceive` as one `command.Pipeline` (per-stage prefix, `Paths.ZFS`, `Options.Timeout`, wrapped `errors.ErrUnsupported` for a runner without `PipeRunner`, errors classified); the `API` interface with `var _ API = (*Client)(nil)`; tests against `Fake.RunPipeline` incl. sudo/chroot and destination-exists stderr (zfs-client spec: zfs send and receive, Shared interface)
+  - repo: tarn
+  - deps: 1.1, 1.3, 1.9
+  - touches: internal/clients/zfs/sendrecv.go, internal/clients/zfs/sendrecv_test.go, internal/clients/zfs/api.go
+- [ ] 1.11 zfstest: `New`, `Options` (Idempotent, Now), `Pool`, the mutex-guarded dataset tree with creation sequence, error construction (`*zfs.Error` with OpenZFS stderr and `zfs.Classify`), `FailNext`, space accounting (refreservation, used, available, quotas, out of space, `SetReferenced`), and `Create`, `Snapshot`, `Clone`, `Promote`, `Destroy` (children, dependent clones, `-r`, `-R`, `-d` deferred, `@%`), `Rename`, `Rollback`, `Unmount`, `Upgrade`, `Remap`; white-box and behavioural tests incl. concurrency under -race (zfs-fake spec: In-memory ZFS construction, Errors look like real ZFS, Create filesystems and volumes, Space accounting, Snapshots, Clones and origin, Promote, Destroy with dependents refused, Deferred destroy and snapshot ranges, Rename rollback unmount and other mutations, fault injection)
+  - repo: tarn
+  - deps: 1.8
+  - touches: internal/clients/zfs/zfstest/doc.go, internal/clients/zfs/zfstest/zfstest.go, internal/clients/zfs/zfstest/tree.go, internal/clients/zfs/zfstest/mutate.go, internal/clients/zfs/zfstest/zfstest_test.go, internal/clients/zfs/zfstest/mutate_test.go
+- [ ] 1.12 zfstest: `Set`, `Get`, `Inherit` with native/user properties, inheritance and sources, `List` (Recursive, Depth, Types, sorting, default order), `SendReceive`, `ZpoolList`/`ZpoolGet`/`ZpoolStatus`, and `var _ zfs.API = (*ZFS)(nil)`; tests for every remaining zfs-fake scenario through the public `zfs.API` (zfs-fake spec: Properties inheritance and list, List selection and order, Send and receive, zpool views; zfs-client spec: Shared interface)
+  - repo: tarn
+  - deps: 1.10, 1.11
+  - touches: internal/clients/zfs/zfstest/props.go, internal/clients/zfs/zfstest/list.go, internal/clients/zfs/zfstest/zpool.go, internal/clients/zfs/zfstest/sendrecv.go, internal/clients/zfs/zfstest/props_test.go, internal/clients/zfs/zfstest/list_test.go, internal/clients/zfs/zfstest/zpool_test.go, internal/clients/zfs/zfstest/sendrecv_test.go
+- [ ] 1.13 docs: add the change file `.changes/unreleased/Added-<YYYYMMDD>-<HHMMSS>.yaml` (kind Added, one sentence: Tarn drives `zfs` and `zpool` like democratic-csi, with sudo and chroot, and copies snapshots with `zfs send | zfs receive` without a shell); mark request 05 done in `docs/roadmap.md`; add ADR `docs/decisions/0019-structured-pipelines.md` and its README row; add the `send | receive` row under Intentional differences in `docs/compatibility.md`, plus a second row there: upstream's failed-command error message is the raw stderr (`zfsErrorStr`, and the reject shape of the other executors), Tarn's is the trimmed stderr followed by ` (exit code N)` (`command.CombinedErrorMessage`, request 04), so the substrings drivers and users search for stay present; also note there that an unknown zvol block size is an error in `GenerateZvolSize` where upstream computes `NaN`; mention `command.PipeRunner` in the "Running programs" section of `ARCHITECTURE.md`
+  - repo: tarn
+  - deps: 1.2, 1.4, 1.5, 1.12
+  - touches: .changes/unreleased/*.yaml, docs/roadmap.md, docs/decisions/0019-structured-pipelines.md, docs/decisions/README.md, docs/compatibility.md, ARCHITECTURE.md
