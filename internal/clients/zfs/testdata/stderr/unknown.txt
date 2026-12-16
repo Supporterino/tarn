@@ -1,0 +1,2 @@
+# OpenZFS 2.2 (zfs-2.2.x) stderr, transcribed from lib/libzfs message strings (not captured live)
+cannot create 'tank/a': permission denied
