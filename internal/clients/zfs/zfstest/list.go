@@ -75,7 +75,7 @@ func (z *ZFS) pick(name string, o zfs.ListOptions) ([]*dataset, error) {
 	recursive := o.Recursive
 	var roots []*dataset
 	if name == "" {
-		recursive = true
+		recursive = true // Depth, when positive, still wins
 		for p := range z.pools {
 			roots = append(roots, z.datasets[p])
 		}
@@ -87,12 +87,16 @@ func (z *ZFS) pick(name string, o zfs.ListOptions) ([]*dataset, error) {
 	} else {
 		return nil, z.notExist(zfs.OpList, name)
 	}
+	// Like `zfs list -d N`, a positive Depth bounds the walk whether or not -r is set.
 	var fss []*dataset
+	below := map[*dataset]int{} // depth below its root
 	for _, r := range roots {
 		fss = append(fss, r)
 		for _, c := range z.descendants(r.name) {
-			if recursive || (o.Depth > 0 && strings.Count(c.name, "/")-strings.Count(r.name, "/") <= o.Depth) {
+			n := strings.Count(c.name, "/") - strings.Count(r.name, "/")
+			if (o.Depth > 0 && n <= o.Depth) || (o.Depth <= 0 && recursive) {
 				fss = append(fss, c)
+				below[c] = n
 			}
 		}
 	}
@@ -105,7 +109,8 @@ func (z *ZFS) pick(name string, o zfs.ListOptions) ([]*dataset, error) {
 		if types[d.kind] {
 			out = append(out, d)
 		}
-		if types[kindSnapshot] {
+		// A snapshot sits one level below its dataset, so -d N reaches it only when that is <= N.
+		if types[kindSnapshot] && (o.Depth <= 0 || below[d] < o.Depth) {
 			out = append(out, z.snapshots(d.name)...)
 		}
 	}

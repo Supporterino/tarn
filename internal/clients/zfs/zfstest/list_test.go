@@ -93,6 +93,8 @@ func TestListSelection(t *testing.T) {
 		{"empty name lists every pool tree", "", zfs.ListOptions{}, rows("tank", "tank/a", "tank/a/x", "tank/a/x/y", "tank/a-b", "tank/b", "tank/v")},
 		{"scenario: Depth 1", "tank", zfs.ListOptions{Depth: 1}, rows("tank", "tank/a", "tank/a-b", "tank/b", "tank/v")},
 		{"Depth 2", "tank/a", zfs.ListOptions{Depth: 2}, rows("tank/a", "tank/a/x", "tank/a/x/y")},
+		{"Depth wins over Recursive", "tank", zfs.ListOptions{Recursive: true, Depth: 1}, rows("tank", "tank/a", "tank/a-b", "tank/b", "tank/v")},
+		{"Depth bounds snapshots", "tank/a", zfs.ListOptions{Depth: 1, Types: []string{"snapshot"}}, rows("tank/a@s2", "tank/a@s1")},
 		{"types volume", "tank", zfs.ListOptions{Recursive: true, Types: []string{"volume"}}, rows("tank/v")},
 		{"types filesystem", "tank/a", zfs.ListOptions{Depth: 1, Types: []string{"filesystem"}}, rows("tank/a", "tank/a/x")},
 		{"scenario: Types all, snapshots follow their dataset in creation order", "tank/a", zfs.ListOptions{Recursive: true, Types: []string{"all"}},
