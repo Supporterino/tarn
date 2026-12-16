@@ -48,7 +48,7 @@ func mustRun(t *testing.T, c *Client, cmd command.Cmd) command.Result {
 	return res
 }
 
-func TestNewValidation(t *testing.T) { // scenario: Client construction validates without connecting
+func TestNewValidation(t *testing.T) { // scenario: Missing host; Both host key settings
 	k := newTestKeys(t)
 	dir := t.TempDir()
 	tests := []struct {
@@ -88,7 +88,7 @@ func TestNewDoesNotDial(t *testing.T) { // scenario: No dial at construction
 	}
 }
 
-func TestAuthPassword(t *testing.T) { // scenario: Password
+func TestAuthPassword(t *testing.T) { // scenario: Password auth
 	srv := newTestServer(t, withPassword("root", "s3cret!"))
 	c := newClient(t, srv.options(), Deps{})
 	res := mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"hi"}})
@@ -97,7 +97,7 @@ func TestAuthPassword(t *testing.T) { // scenario: Password
 	}
 }
 
-func TestAuthKey(t *testing.T) { // scenario: Key
+func TestAuthKey(t *testing.T) { // scenario: Key auth
 	k := newTestKeys(t)
 	srv := newTestServer(t, withAuthorizedKey(k.pub))
 	o := srv.options()
@@ -108,7 +108,7 @@ func TestAuthKey(t *testing.T) { // scenario: Key
 	}
 }
 
-func TestAuthEncryptedKeyPassphrase(t *testing.T) { // scenario: Encrypted ed25519 key with passphrase
+func TestAuthEncryptedKeyPassphrase(t *testing.T) { // scenario: Encrypted key with passphrase
 	k := newTestKeys(t)
 	srv := newTestServer(t, withAuthorizedKey(k.pub))
 	o := srv.options()
@@ -140,23 +140,23 @@ func TestAuthWrongPassword(t *testing.T) { // scenario: Wrong password
 	}
 }
 
-func TestHostKeyPolicy(t *testing.T) { // scenario: Host key policy
+func TestHostKeyPolicy(t *testing.T) {
 	hostSigner := newSigner(t)
 	other := newTestKeys(t)
 	pinned := string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey()))
 
-	t.Run("default accepts any", func(t *testing.T) {
+	t.Run("default accepts any", func(t *testing.T) { // scenario: Default accepts any key
 		srv := newTestServer(t)
 		c := newClient(t, srv.options(), Deps{})
 		mustRun(t, c, command.Cmd{Name: "echo"})
 	})
-	t.Run("pinned key matches", func(t *testing.T) {
+	t.Run("pinned key matches", func(t *testing.T) { // scenario: Pinned key matches
 		srv := newTestServer(t, withHostKey(hostSigner))
 		o := srv.options()
 		o.HostKey = pinned
 		mustRun(t, newClient(t, o, Deps{}), command.Cmd{Name: "echo"})
 	})
-	t.Run("pinned key mismatch", func(t *testing.T) {
+	t.Run("pinned key mismatch", func(t *testing.T) { // scenario: Pinned key mismatch
 		srv := newTestServer(t)
 		o := srv.options()
 		o.HostKey = other.authorizedLine
@@ -169,7 +169,7 @@ func TestHostKeyPolicy(t *testing.T) { // scenario: Host key policy
 			t.Errorf("server ran %d commands after host key rejection, want 0", n)
 		}
 	})
-	t.Run("known_hosts", func(t *testing.T) {
+	t.Run("known_hosts", func(t *testing.T) { // scenario: known_hosts
 		srv := newTestServer(t)
 		addr := knownhosts.Normalize(net.JoinHostPort(srv.Host(), strconv.Itoa(srv.Port())))
 		write := func(pub ssh.PublicKey) string {
@@ -191,7 +191,7 @@ func TestHostKeyPolicy(t *testing.T) { // scenario: Host key policy
 	})
 }
 
-func TestConcurrentFirstRunsShareOneConnection(t *testing.T) { // scenario: Lazy shared connection
+func TestConcurrentFirstRunsShareOneConnection(t *testing.T) { // scenario: One connection for many commands
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	const n = 10
@@ -221,7 +221,7 @@ func TestConcurrentFirstRunsShareOneConnection(t *testing.T) { // scenario: Lazy
 	}
 }
 
-func TestReuseConnection(t *testing.T) { // scenario: SSH_REUSE_CONNECTION
+func TestReuseConnection(t *testing.T) { // scenario: Reuse disabled; Other values keep reuse
 	tests := []struct {
 		name string
 		env  map[string]string
@@ -255,7 +255,7 @@ func TestReuseConnection(t *testing.T) { // scenario: SSH_REUSE_CONNECTION
 	}
 }
 
-func TestExitCodes(t *testing.T) { // scenario: One session per command
+func TestExitCodes(t *testing.T) { // scenario: Exit code and stderr
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 
@@ -286,7 +286,7 @@ func TestExitCodes(t *testing.T) { // scenario: One session per command
 	}
 }
 
-func TestStdin(t *testing.T) { // scenario: One session per command (stdin)
+func TestStdin(t *testing.T) { // scenario: Stdin reaches the remote command
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	res := mustRun(t, c, command.Cmd{Name: "cat", Stdin: strings.NewReader("abc")})
@@ -295,7 +295,7 @@ func TestStdin(t *testing.T) { // scenario: One session per command (stdin)
 	}
 }
 
-func TestRemoteLineReachesServer(t *testing.T) { // scenario: Remote command line
+func TestRemoteLineReachesServer(t *testing.T) { // scenario: Sudo, env and dir
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	cmd := command.Cmd{Name: "zfs", Args: []string{"list", "a b"}, Sudo: true, Env: []string{"LANG=C"}, Dir: "/tmp/x y"}
@@ -307,7 +307,7 @@ func TestRemoteLineReachesServer(t *testing.T) { // scenario: Remote command lin
 	}
 }
 
-func TestInvalidCommandOpensNoSession(t *testing.T) { // scenario: NUL; invalid env name
+func TestInvalidCommandOpensNoSession(t *testing.T) { // scenario: Invalid env entry
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	for _, cmd := range []command.Cmd{
@@ -326,7 +326,7 @@ func TestInvalidCommandOpensNoSession(t *testing.T) { // scenario: NUL; invalid 
 	}
 }
 
-func TestReadyTimeout(t *testing.T) { // scenario: Ready timeout
+func TestReadyTimeout(t *testing.T) { // scenario: Server never completes the handshake
 	host, port := silentListener(t)
 	c := newClient(t, Options{Host: host, Port: port, Username: "u", Password: "p", ReadyTimeout: 100 * time.Millisecond}, Deps{})
 	start := time.Now()
@@ -339,7 +339,7 @@ func TestReadyTimeout(t *testing.T) { // scenario: Ready timeout
 	}
 }
 
-func TestRunTimeout(t *testing.T) { // scenario: Remote timeout
+func TestRunTimeout(t *testing.T) { // scenario: Timeout
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	start := time.Now()
@@ -360,7 +360,7 @@ func TestRunTimeout(t *testing.T) { // scenario: Remote timeout
 	}
 }
 
-func TestRunCancel(t *testing.T) { // scenario: Remote cancellation
+func TestRunCancel(t *testing.T) { // scenario: Cancellation
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	ctx, cancel := context.WithCancel(t.Context())
@@ -373,7 +373,7 @@ func TestRunCancel(t *testing.T) { // scenario: Remote cancellation
 	mustRun(t, c, command.Cmd{Name: "echo"})
 }
 
-func TestSecretsNotLogged(t *testing.T) { // scenario: Secrets are redacted
+func TestSecretsNotLogged(t *testing.T) { // scenario: Errors and logs during failures
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.Level(-100)}))
 
@@ -407,7 +407,7 @@ func TestSecretsNotLogged(t *testing.T) { // scenario: Secrets are redacted
 	check("logs", logs.String())
 }
 
-func TestClose(t *testing.T) { // scenario: Close
+func TestClose(t *testing.T) { // scenario: Close stops everything
 	srv := newTestServer(t)
 	c := newClient(t, srv.options(), Deps{})
 	mustRun(t, c, command.Cmd{Name: "echo"})

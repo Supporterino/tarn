@@ -26,19 +26,19 @@ func TestLoadTimeouts(t *testing.T) {
 		want     Timeouts
 		wantWarn []string
 	}{
-		{name: "empty env", want: defaults},
+		{name: "scenario: Nothing set", want: defaults},
 		{
-			name: "valid values",
+			name: "scenario: Valid values",
 			env:  map[string]string{"ISCSI_DEFAULT_TIMEOUT": "45000", "FILESYSTEM_DEFAULT_TIMEOUT": "120000"},
 			want: with(func(d *Timeouts) { d.ISCSI = 45 * time.Second; d.Filesystem = 120 * time.Second }),
 		},
 		{
-			name:     "mount js DefaultTimeout invalid unit",
+			name:     "scenario: Invalid value is logged and ignored (mount js DefaultTimeout invalid unit)",
 			env:      map[string]string{"MOUNT_DEFAULT_TIMEOUT": "30s"},
 			want:     defaults,
 			wantWarn: []string{"invalid MOUNT_DEFAULT_TIMEOUT set: 30s"},
 		},
-		{name: "zero keeps default silently", env: map[string]string{"KOPIA_DEFAULT_TIMEOUT": "0"}, want: defaults},
+		{name: "scenario: Zero keeps the default", env: map[string]string{"KOPIA_DEFAULT_TIMEOUT": "0"}, want: defaults},
 		{name: "empty value keeps default silently", env: map[string]string{"RESTIC_DEFAULT_TIMEOUT": ""}, want: defaults},
 		{
 			name:     "overflow is invalid",

@@ -87,7 +87,7 @@ func TestAuthMethodsErrors(t *testing.T) {
 			"sshConnection.privateKey: cannot parse the private key"},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) { // scenario: Errors during failures
+		t.Run(tc.name, func(t *testing.T) { // scenario: Errors and logs during failures
 			_, err := authMethods(tc.o)
 			if err == nil {
 				t.Fatalf("authMethods(%v) = nil error, want %q", tc.o, tc.want)

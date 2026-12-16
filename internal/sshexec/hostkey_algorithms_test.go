@@ -82,7 +82,7 @@ func TestHostKeyAlgorithms(t *testing.T) {
 	}
 }
 
-// scenario: Host key policy, on a server that holds an ecdsa and an ed25519 host key.
+// scenario: Pinned key matches; known_hosts, on a server that holds an ecdsa and an ed25519 host key.
 func TestHostKeyPolicyTwoKeyServer(t *testing.T) {
 	ed, ec := newSigner(t), newECDSASigner(t)
 	srv := newTestServer(t, withHostKey(ed), withExtraHostKeys(ec))

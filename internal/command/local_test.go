@@ -27,8 +27,11 @@ func TestLocalArgv(t *testing.T) {
 		cmd   Cmd
 		want  []string
 	}{
+		// scenario: Default sudo path
 		{"sudo default path", Local{}, Cmd{Name: "zfs", Args: []string{"list"}, Sudo: true}, []string{"sudo", "-n", "zfs", "list"}},
+		// scenario: Configured sudo path
 		{"sudo custom path", Local{SudoPath: "/usr/local/bin/sudo"}, Cmd{Name: "zfs", Args: []string{"list"}, Sudo: true}, []string{"/usr/local/bin/sudo", "-n", "zfs", "list"}},
+		// scenario: No sudo
 		{"no sudo", Local{}, Cmd{Name: "zfs", Args: []string{"list"}}, []string{"zfs", "list"}},
 	}
 	for _, tc := range tests {
@@ -56,7 +59,7 @@ func TestEffectiveTimeout(t *testing.T) {
 	}
 }
 
-func TestLocalRun_shellMetacharactersAreLiteral(t *testing.T) {
+func TestLocalRun_shellMetacharactersAreLiteral(t *testing.T) { // scenario: Argument with shell metacharacters is passed verbatim
 	localSkipWindows(t)
 	const arg = `a b;$(x)|'"`
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "printf", Args: []string{"%s", arg}})
@@ -68,7 +71,7 @@ func TestLocalRun_shellMetacharactersAreLiteral(t *testing.T) {
 	}
 }
 
-func TestLocalRun_nulByteRejected(t *testing.T) {
+func TestLocalRun_nulByteRejected(t *testing.T) { // scenario: Argument containing a NUL byte is rejected
 	localSkipWindows(t)
 	for _, c := range []Cmd{
 		{Name: "tr\x00ue"},
@@ -86,11 +89,13 @@ func TestLocalRun_nulByteRejected(t *testing.T) {
 
 func TestLocalRun_exitCodes(t *testing.T) {
 	localSkipWindows(t)
+	// scenario: true exits 0
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "true"})
 	if err != nil || res.ExitCode != 0 {
 		t.Errorf("Run(true) = exit %d, %v; want exit 0, nil", res.ExitCode, err)
 	}
 
+	// scenario: false exits 1
 	res, err = Local{}.Run(t.Context(), Cmd{Name: "false"})
 	var ee *ExitError
 	if !errors.As(err, &ee) {
@@ -101,7 +106,7 @@ func TestLocalRun_exitCodes(t *testing.T) {
 	}
 }
 
-func TestLocalRun_startFailure(t *testing.T) {
+func TestLocalRun_startFailure(t *testing.T) { // scenario: Missing program
 	localSkipWindows(t)
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "tarn-no-such-program-xyz"})
 	var ee *ExitError
@@ -121,7 +126,7 @@ func TestLocalRun_startFailure(t *testing.T) {
 	}
 }
 
-func TestLocalRun_errorTextHasNoArguments(t *testing.T) {
+func TestLocalRun_errorTextHasNoArguments(t *testing.T) { // scenario: Error text excludes arguments
 	localSkipWindows(t)
 	_, err := Local{}.Run(t.Context(), Cmd{Name: "false", Args: []string{"--password", "hunter2"}})
 	if err == nil || err.Error() != "exit code 1" {
@@ -129,7 +134,7 @@ func TestLocalRun_errorTextHasNoArguments(t *testing.T) {
 	}
 }
 
-func TestLocalRun_stdin(t *testing.T) {
+func TestLocalRun_stdin(t *testing.T) { // scenario: Stdin is delivered
 	localSkipWindows(t)
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "cat", Stdin: strings.NewReader("line1\nline2\n")})
 	if err != nil || string(res.Stdout) != "line1\nline2\n" {
@@ -137,7 +142,7 @@ func TestLocalRun_stdin(t *testing.T) {
 	}
 }
 
-func TestLocalRun_separateStderr(t *testing.T) {
+func TestLocalRun_separateStderr(t *testing.T) { // scenario: Stdout and stderr are separate
 	localSkipWindows(t)
 	const missing = "/tarn-no-such-file"
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "cat", Args: []string{missing}})
@@ -150,7 +155,7 @@ func TestLocalRun_separateStderr(t *testing.T) {
 	}
 }
 
-func TestLocalRun_env(t *testing.T) {
+func TestLocalRun_env(t *testing.T) { // scenario: Env is appended
 	localSkipWindows(t)
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "printenv", Args: []string{"TARN_TEST_VAR"}, Env: []string{"TARN_TEST_VAR=abc"}})
 	if err != nil || string(res.Stdout) != "abc\n" {
@@ -158,7 +163,7 @@ func TestLocalRun_env(t *testing.T) {
 	}
 }
 
-func TestLocalRun_dir(t *testing.T) {
+func TestLocalRun_dir(t *testing.T) { // scenario: Dir is honoured
 	localSkipWindows(t)
 	dir := t.TempDir()
 	res, err := Local{}.Run(t.Context(), Cmd{Name: "pwd", Dir: dir})
@@ -185,8 +190,8 @@ func TestLocalRun_timeout(t *testing.T) {
 		local Local
 		cmd   Cmd
 	}{
-		{"cmd timeout", Local{}, Cmd{Name: "sleep", Args: []string{"30"}, Timeout: 100 * time.Millisecond}},
-		{"default timeout", Local{DefaultTimeout: 100 * time.Millisecond}, Cmd{Name: "sleep", Args: []string{"30"}}},
+		{"scenario: Cmd timeout fires", Local{}, Cmd{Name: "sleep", Args: []string{"30"}, Timeout: 100 * time.Millisecond}},
+		{"scenario: Runner default timeout applies", Local{DefaultTimeout: 100 * time.Millisecond}, Cmd{Name: "sleep", Args: []string{"30"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -206,7 +211,7 @@ func TestLocalRun_timeout(t *testing.T) {
 	}
 }
 
-func TestLocalRun_negativeTimeoutDisablesDefault(t *testing.T) {
+func TestLocalRun_negativeTimeoutDisablesDefault(t *testing.T) { // scenario: Negative timeout disables the default
 	localSkipWindows(t)
 	_, err := Local{DefaultTimeout: time.Nanosecond}.Run(t.Context(), Cmd{Name: "true", Timeout: -1})
 	if err != nil {
@@ -214,7 +219,7 @@ func TestLocalRun_negativeTimeoutDisablesDefault(t *testing.T) {
 	}
 }
 
-func TestLocalRun_cancel(t *testing.T) {
+func TestLocalRun_cancel(t *testing.T) { // scenario: Cancel while running
 	localSkipWindows(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -242,7 +247,7 @@ func TestLocalRun_callerDeadline(t *testing.T) {
 	}
 }
 
-func TestLocalRun_contextDoneBeforeStart(t *testing.T) {
+func TestLocalRun_contextDoneBeforeStart(t *testing.T) { // scenario: Context already cancelled
 	localSkipWindows(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
