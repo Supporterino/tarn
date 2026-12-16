@@ -1,0 +1,10 @@
+# zpool status tank, OpenZFS 2.2 (zfs-2.2.x) output format; transcribed, not captured live
+  pool: tank
+ state: ONLINE
+config:
+
+	NAME        STATE     READ WRITE CKSUM
+	tank        ONLINE       0     0     0
+	  sda       ONLINE       0     0     0
+
+errors: No known data errors

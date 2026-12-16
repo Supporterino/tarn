@@ -1,0 +1,4 @@
+# zfs list -Hp -o name,used,avail,refer,type,mountpoint, OpenZFS 2.2 (zfs-2.2.x) output format; transcribed, not captured live
+tank	1073872896	9663545344	98304	filesystem	/tank
+tank/a	98304	9663545344	98304	filesystem	/tank/a
+tank/v	1073790976	10737336320	57344	volume	-

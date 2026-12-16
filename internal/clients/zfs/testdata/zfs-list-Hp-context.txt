@@ -1,0 +1,2 @@
+# zfs list -Hp -o name,democratic-csi:csi_share_volume_context, OpenZFS 2.2 (zfs-2.2.x) output format; transcribed, not captured live
+tank/a	{"node_attach_driver":"nfs","server":"h","share":"/mnt/tank/a"}

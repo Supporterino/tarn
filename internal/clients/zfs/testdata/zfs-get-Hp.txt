@@ -1,0 +1,6 @@
+# zfs get -Hp -o name,property,value,received,source, OpenZFS 2.2 (zfs-2.2.x) output format; transcribed, not captured live
+tank/a	mountpoint	/tank/a	-	default
+tank/a	origin	-	-	-
+tank/a	refquota	0	-	default
+tank/a	compression	lz4	-	local
+tank/a	democratic-csi:csi_volume_name	pvc-1	-	inherited from tank

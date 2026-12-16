@@ -1,0 +1,2 @@
+# zpool list -Hp -o name,size,allocated,free,cap,health,altroot, OpenZFS 2.2 (zfs-2.2.x) output format; transcribed, not captured live
+tank	10737418240	1073741824	9663676416	10	ONLINE	-
