@@ -1,0 +1,15 @@
+{
+  "changeId": "add-zfs-cli-client",
+  "approver": "lars@roth-kl.de",
+  "specCommit": "8fa58b7664bda70e78ca1e0f5beca51933f86fef",
+  "hash": "e2185257c18748ede9d9d55c5bcadf2e342a9a88a91e9d2318b7cd784745cb34",
+  "approvedAt": "2026-12-16T13:12:43.695Z",
+  "history": [
+    {
+      "hash": "28c705e498df2043717a1324f7816376b621b90931fdabdcd485c42aaf0f0b3a",
+      "specCommit": "5d662aeb8c1975b814aeb24390fbde76c4de09d3",
+      "at": "2026-12-16T12:20:43.732Z",
+      "reason": "reword: review findings applied"
+    }
+  ]
+}
