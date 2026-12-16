@@ -16,7 +16,7 @@ coverage.out
 *.swp
 .DS_Store
 
-# ai-factory:start (managed)
+# loomwright:start (managed)
 .factory/
 graphify-out/
-# ai-factory:end
+# loomwright:end
