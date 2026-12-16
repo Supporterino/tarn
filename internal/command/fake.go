@@ -14,7 +14,9 @@ import (
 
 // Fake is a scripted [Runner] for tests: it is the test seam of docs/testing.md section 1 and
 // ADR 0012. Calls are matched against [Expectation] values by exact argv (and optionally stdin)
-// and answered with canned results. It is safe for concurrent use and starts no goroutines.
+// and answered with canned results. It also implements [PipeRunner]: a pipeline is scripted as
+// one Expectation whose Argv is From's argv, "|", then To's argv. It is safe for concurrent use
+// and starts no goroutines.
 type Fake struct {
 	tb      testing.TB
 	ordered bool
@@ -30,7 +32,10 @@ type fakeEntry struct {
 	consumed bool
 }
 
-var _ Runner = (*Fake)(nil)
+var (
+	_ Runner     = (*Fake)(nil)
+	_ PipeRunner = (*Fake)(nil)
+)
 
 // FakeOption configures [NewFake].
 type FakeOption func(*Fake)
@@ -118,13 +123,50 @@ func (f *Fake) Run(ctx context.Context, c Cmd) (Result, error) {
 		}
 	}
 
-	stored := c
-	stored.Stdin = nil
-	stored.Args = slices.Clone(c.Args)
-	stored.Env = slices.Clone(c.Env)
+	return f.answer(argv, stdin, Call{Cmd: fakeStoredCmd(c), Stdin: slices.Clone(stdin)})
+}
 
+// RunPipeline implements [PipeRunner]. A pipeline is scripted as one [Expectation] whose Argv is
+// From's argv, "|", then To's argv; Expectation.Stdin is matched against From.Stdin. It records
+// two calls, From then To. A cancelled ctx or an invalid pipeline returns an error without
+// recording or consuming anything.
+func (f *Fake) RunPipeline(ctx context.Context, p Pipeline) (Result, error) {
+	f.tb.Helper()
+	if err := ctx.Err(); err != nil {
+		return Result{ExitCode: -1}, err
+	}
+	if err := p.Validate(); err != nil {
+		return Result{ExitCode: -1}, err
+	}
+	argv := append([]string{p.From.Name}, p.From.Args...)
+	argv = append(argv, "|", p.To.Name)
+	argv = append(argv, p.To.Args...)
+	var stdin []byte
+	if p.From.Stdin != nil {
+		var err error
+		if stdin, err = io.ReadAll(p.From.Stdin); err != nil {
+			return Result{ExitCode: -1}, fmt.Errorf("command: read stdin: %w", err)
+		}
+	}
+	return f.answer(argv, stdin,
+		Call{Cmd: fakeStoredCmd(p.From), Stdin: slices.Clone(stdin)},
+		Call{Cmd: fakeStoredCmd(p.To)})
+}
+
+// fakeStoredCmd returns c as recorded in a [Call]: Stdin dropped, slices cloned.
+func fakeStoredCmd(c Cmd) Cmd {
+	c.Stdin = nil
+	c.Args = slices.Clone(c.Args)
+	c.Env = slices.Clone(c.Env)
+	return c
+}
+
+// answer records calls, matches argv and stdin against the script and returns the canned
+// outcome. It is the shared tail of Run and RunPipeline.
+func (f *Fake) answer(argv []string, stdin []byte, calls ...Call) (Result, error) {
+	f.tb.Helper()
 	f.mu.Lock()
-	f.calls = append(f.calls, Call{Cmd: stored, Stdin: slices.Clone(stdin)})
+	f.calls = append(f.calls, calls...)
 	e, msg := f.match(argv, stdin)
 	var exp Expectation
 	if e != nil {
