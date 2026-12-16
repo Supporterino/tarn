@@ -1,0 +1,34 @@
+## 1. tarn
+
+- [ ] 1.1 command: Cmd, Result, Runner, ExitError (Error/Unwrap, TimedOut, Err), ErrTimeout, ErrUnexpectedCall, Output, CombinedErrorMessage and the package doc (status line removed, upstream files cited); table-driven tests for the error text and Output (command-runner spec: types, ExitError, error text, Output)
+  - repo: tarn
+  - deps: none
+  - touches: internal/command/doc.go, internal/command/command.go, internal/command/command_test.go, internal/command/errors.go, internal/command/errors_test.go
+- [ ] 1.2 command: Local runner (argv builder with sudo -n and SudoPath, stdin/env/dir, separate stdout/stderr capture, NUL rejection, start failures, timeout selection, process-group SIGTERM then SIGKILL via Cancel/WaitDelay in local_unix.go with a !unix fallback, context cancellation) and LoadTimeouts for the six *_DEFAULT_TIMEOUT variables; tests with true/false/printf/cat/printenv/pwd/sleep via argv only, sudo asserted on the built argv, captured slog warnings, goleak VerifyTestMain
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/command/local.go, internal/command/local_unix.go, internal/command/local_other.go, internal/command/local_test.go, internal/command/timeouts.go, internal/command/timeouts_test.go, internal/command/main_test.go
+- [ ] 1.3 command: Fake runner (NewFake, Ordered, Lenient, Expect, exact argv and optional stdin matching, canned results and ExitError, Err passthrough, cancelled context, tb.Errorf reporting, unconsumed check at Cleanup, Calls recorder, mutex for concurrency); self-tests through a recording fake testing.TB, incl. concurrent calls under -race
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/command/fake.go, internal/command/fake_test.go
+- [ ] 1.4 sshexec: QuoteCommand (bare/empty/single-quote rules), a test-only POSIX word splitter, example tests and FuzzQuoteCommand round trip with seed corpus (ssh-runner spec: POSIX quoting)
+  - repo: tarn
+  - deps: none
+  - touches: internal/sshexec/quote.go, internal/sshexec/quote_test.go, internal/sshexec/wordsplit_test.go, internal/sshexec/testdata/fuzz/FuzzQuoteCommand/**
+- [ ] 1.5 sshexec: Options with DecodeOptions (defaults, explicit zero keep-alive, numbers for string keys, typed errors naming the key), redacting String/GoString/LogValue, auth method and host key callback construction (accept-any, hostKey, knownHostsFile, mutual exclusion, passphrase-encrypted keys, fixed-text parse errors); add golang.org/x/crypto v0.61.0; tests incl. loading reference/democratic-csi/examples/zfs-generic-iscsi.yaml and keys generated in the test
+  - repo: tarn
+  - deps: none
+  - touches: internal/sshexec/options.go, internal/sshexec/options_test.go, internal/sshexec/hostkey.go, internal/sshexec/hostkey_test.go, internal/sshexec/auth.go, internal/sshexec/auth_test.go, go.mod, go.sum
+- [ ] 1.6 sshexec: Client (New validation without dialling, Deps, lazy single-flight connect with readyTimeout handshake deadline, shared connection, SSH_REUSE_CONNECTION=0 per-command connections, one session per Run with stdin and separate output, exit status/signal mapping to ExitError, remote line composition with sudo/env/cd via QuoteCommand and env validation, NUL rejection, Cmd.Timeout and cancellation with signal KILL, Close/ErrClosed, debug logs with host/port/username only) and package doc; in-process x/crypto/ssh test server with scripted handlers and counters; tests for auth, host key policy, reuse, concurrency, exit codes, stdin, composition, timeout, cancel, redaction, goleak VerifyTestMain
+  - repo: tarn
+  - deps: 1.1, 1.4, 1.5
+  - touches: internal/sshexec/doc.go, internal/sshexec/client.go, internal/sshexec/client_test.go, internal/sshexec/session.go, internal/sshexec/session_test.go, internal/sshexec/server_test.go, internal/sshexec/main_test.go
+- [ ] 1.7 sshexec: reconnect (discard closed connection, one redial when opening a session fails, no retry of a started command, mid-command loss error) and keep-alive loop (keepalive@openssh.com every interval, close after 3 consecutive failures, stops on close, disabled at 0); extend the test server with drop-connection and ignore-keepalive modes; tests with short real intervals and goleak
+  - repo: tarn
+  - deps: 1.6
+  - touches: internal/sshexec/client.go, internal/sshexec/keepalive.go, internal/sshexec/keepalive_test.go, internal/sshexec/reconnect_test.go, internal/sshexec/server_test.go
+- [ ] 1.8 docs: add the change file .changes/unreleased/Added-<YYYYMMDD>-<HHMMSS>.yaml (one sentence: Tarn runs storage tools locally or over ssh without a shell, with optional ssh host key verification), mark request 04 done in docs/roadmap.md, add ADR docs/decisions/0018-ssh-host-key-verification.md with its README row (Tarn-only sshConnection.hostKey/knownHostsFile keys, accept-any default), document sshConnection.hostKey, knownHostsFile and passphrase plus the *_DEFAULT_TIMEOUT parsing rule in docs/compatibility.md (§1, §2) and the four deliberate differences (one redial, sudo -n, timeout parsing, FILESYSTEM_DEFAULT_TIMEOUT honoured) under Intentional differences, and update the Cmd snippet in ARCHITECTURE.md to include Dir and Timeout
+  - repo: tarn
+  - deps: 1.2, 1.3, 1.7
+  - touches: .changes/unreleased/*.yaml, docs/roadmap.md, docs/decisions/0018-ssh-host-key-verification.md, docs/decisions/README.md, docs/compatibility.md, ARCHITECTURE.md
