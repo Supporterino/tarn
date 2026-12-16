@@ -95,8 +95,13 @@ func TestZpoolViews(t *testing.T) {
 		_, err := api.ZpoolList(ctx, []string{"tank"}, nil)
 		checkFailure(t, err, zfs.OpZpoolList, nil, "pool is busy")
 		z.FailNext(zfs.OpZpoolStatus, "tank", "cannot open 'tank': pool is busy")
-		if _, err := api.ZpoolStatus(ctx, "tank"); err == nil {
-			t.Error("ZpoolStatus(injected) = nil error, want one")
+		if got, err := api.ZpoolStatus(ctx, "tank"); err != nil || got != "UNKNOWN" {
+			t.Errorf("ZpoolStatus(injected) = %q, %v, want UNKNOWN, nil", got, err)
+		}
+		cancelled, cancel := context.WithCancel(ctx)
+		cancel()
+		if got, err := api.ZpoolStatus(cancelled, "tank"); err != nil || got != "UNKNOWN" {
+			t.Errorf("ZpoolStatus(cancelled ctx) = %q, %v, want UNKNOWN, nil", got, err)
 		}
 		if got, err := api.ZpoolStatus(ctx, "tank"); err != nil || got != "ONLINE" {
 			t.Errorf("second ZpoolStatus() = %q, %v, want ONLINE", got, err)

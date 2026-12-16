@@ -119,7 +119,8 @@ func (z *ZFS) ZpoolGet(ctx context.Context, pools, props []string) (map[string]m
 }
 
 // ZpoolStatus returns "ONLINE" for a known pool (or for "" when there is a pool) and "UNKNOWN"
-// otherwise, never an error except an injected one, like the client.
+// otherwise. Like the client it never returns an error: an injected failure or a cancelled
+// context also yields "UNKNOWN".
 func (z *ZFS) ZpoolStatus(ctx context.Context, pool string) (string, error) {
 	state := "UNKNOWN"
 	err := z.do(ctx, zfs.OpZpoolStatus, []string{pool}, func() error {
@@ -129,7 +130,7 @@ func (z *ZFS) ZpoolStatus(ctx context.Context, pool string) (string, error) {
 		return nil
 	})
 	if err != nil {
-		return "", err
+		return "UNKNOWN", nil //nolint:nilerr // the client reports failure as the UNKNOWN state
 	}
 	return state, nil
 }

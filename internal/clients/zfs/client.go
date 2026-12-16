@@ -39,8 +39,6 @@ func (c *Client) command(tool string, args ...string) command.Cmd {
 // run executes tool with args. A failure is returned as *Error carrying the op, the Classify
 // result of the stderr and the runner error; with Options.Idempotent a failure that
 // IdempotentTolerates is swallowed and the result returned with a nil error.
-//
-//nolint:unparam // the query methods of the next tasks use the result
 func (c *Client) run(ctx context.Context, op Op, tool string, args ...string) (command.Result, error) {
 	res, err := c.r.Run(ctx, c.command(tool, args...))
 	if err == nil {
