@@ -44,6 +44,8 @@ type Client struct {
 	sudoPath string
 	reuse    bool
 
+	killGrace time.Duration // how long a killed command may take to be acknowledged before the connection is dropped
+
 	dialSem chan struct{} // capacity 1: one dial at a time, acquired with ctx
 
 	mu     sync.Mutex
@@ -96,6 +98,8 @@ func New(opts Options, deps Deps) (*Client, error) {
 		sudoPath: deps.SudoPath,
 		reuse:    reuse,
 		dialSem:  make(chan struct{}, 1),
+
+		killGrace: 5 * time.Second,
 	}, nil
 }
 
@@ -128,7 +132,7 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 		runCtx, cancel = context.WithTimeoutCause(ctx, cmd.Timeout, command.ErrTimeout)
 		defer cancel()
 	}
-	res, err := runSession(runCtx, l.conn, cmd, line)
+	res, err := runSession(runCtx, l.conn, cmd, line, c.killGrace, func() { c.discard(l) })
 	if c.reuse && openSessionFailed(err) && ctx.Err() == nil {
 		// The connection looked open but is not: redial once. No command was started, so
 		// the retry cannot run anything twice. Upstream's _rexec retries without end.
@@ -136,7 +140,7 @@ func (c *Client) Run(ctx context.Context, cmd command.Cmd) (command.Result, erro
 		if l, err = c.getConn(ctx); err != nil {
 			return fail, err
 		}
-		res, err = runSession(runCtx, l.conn, cmd, line)
+		res, err = runSession(runCtx, l.conn, cmd, line, c.killGrace, func() { c.discard(l) })
 	}
 	if c.reuse && err != nil && connectionLost(err) {
 		c.discard(l)

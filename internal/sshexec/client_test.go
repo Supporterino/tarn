@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -414,6 +415,29 @@ func TestRunTimeout(t *testing.T) { // scenario: Timeout
 	mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"again"}})
 	if got := srv.accepted.Load(); got != 1 {
 		t.Errorf("server accepted %d connections, want the shared 1", got)
+	}
+}
+
+func TestRunTimeoutDeadHost(t *testing.T) { // scenario: Timeout against a host that never answers the kill
+	var frozen atomic.Bool
+	srv := newTestServer(t, withOnHang(func() { frozen.Store(true) }))
+	o := srv.options()
+	o.Host, o.Port = blackholeProxy(t, net.JoinHostPort(srv.Host(), strconv.Itoa(srv.Port())), &frozen)
+	c := newClient(t, o, Deps{})
+	c.killGrace = 200 * time.Millisecond
+	start := time.Now()
+	_, err := c.Run(t.Context(), command.Cmd{Name: "hang", Timeout: 100 * time.Millisecond})
+	var ee *command.ExitError
+	if !errors.As(err, &ee) || !ee.TimedOut || !errors.Is(err, command.ErrTimeout) {
+		t.Fatalf("Run(hang, Timeout) = %v, want a timed out *command.ExitError wrapping ErrTimeout", err)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("Run took %s, want under 2s", d)
+	}
+	frozen.Store(false)
+	mustRun(t, c, command.Cmd{Name: "echo", Args: []string{"again"}})
+	if got := srv.accepted.Load(); got != 2 {
+		t.Errorf("server accepted %d connections, want 2 (the dropped one and a redial)", got)
 	}
 }
 

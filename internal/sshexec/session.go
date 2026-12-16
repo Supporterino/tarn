@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
@@ -88,10 +89,11 @@ func remoteLine(sudoPath string, c command.Cmd) string {
 
 // runSession runs line in a new exec session on conn and waits for it. Cancellation of ctx
 // (including its timeout cause) kills the remote command with SIGKILL and returns an
-// [*command.ExitError]; the connection stays usable.
+// [*command.ExitError]. The connection stays usable unless the server does not acknowledge the
+// kill within killGrace; then abandon is called to drop it.
 //
 // Ported from src/utils/zfs_ssh_exec_client.js _rexec / _nexec.
-func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line string) (command.Result, error) {
+func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line string, killGrace time.Duration, abandon func()) (command.Result, error) {
 	fail := command.Result{ExitCode: -1}
 	sess, err := conn.NewSession()
 	if err != nil {
@@ -132,8 +134,19 @@ func runSession(ctx context.Context, conn *ssh.Client, c command.Cmd, line strin
 	}
 	_ = sess.Signal(ssh.SIGKILL) // best effort: servers may ignore it, Close ends the channel anyway
 	_ = sess.Close()
-	waitErr := <-done // the copiers have finished once Wait returns, so the buffers are safe to read
-	_ = waitErr       // the kill makes it an exit error that carries nothing new
+	// Wait returns only when the peer answers or the connection ends, so a silent dead host
+	// would block here for minutes. After the grace period the connection is dropped, which
+	// ends Wait; the next Run redials.
+	grace := time.NewTimer(killGrace)
+	defer grace.Stop()
+	select {
+	case <-done: //nolint:errcheck // the exit error of the kill carries nothing new
+	case <-grace.C:
+		abandon()
+		<-done //nolint:errcheck // same
+	}
+	// The copiers have finished once Wait returned, so the buffers are safe to read; its error
+	// is an exit error of the kill that carries nothing new.
 	res := command.Result{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: -1}
 	if errors.Is(context.Cause(ctx), command.ErrTimeout) {
 		return res, &command.ExitError{Result: res, TimedOut: true, Err: command.ErrTimeout}

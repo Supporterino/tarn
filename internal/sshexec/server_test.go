@@ -32,6 +32,7 @@ type serverConfig struct {
 	dropAfterFirstCommand bool
 	dropDuringHang        bool
 	ignoreKeepalive       bool
+	onHang                func()
 	authDelay             time.Duration
 }
 
@@ -71,6 +72,11 @@ func withDropDuringHang() serverOption {
 // withIgnoreKeepalive makes the server read keepalive@openssh.com requests and never reply.
 func withIgnoreKeepalive() serverOption {
 	return func(c *serverConfig) { c.ignoreKeepalive = true }
+}
+
+// withOnHang calls f when a hang command starts, before it waits for a signal.
+func withOnHang(f func()) serverOption {
+	return func(c *serverConfig) { c.onHang = f }
 }
 
 // withAuthDelay makes every password check take d, so handshakes that run in parallel overlap.
@@ -359,6 +365,9 @@ func (s *testServer) exec(ch ssh.Channel, line string, signalled, closed <-chan 
 			drop()
 			return
 		}
+		if s.cfg.onHang != nil {
+			s.cfg.onHang()
+		}
 		select {
 		case <-signalled:
 			sendSignal(ch, "KILL")
@@ -384,6 +393,69 @@ func sendSignal(ch ssh.Channel, sig string) {
 		CoreDumped  bool
 		Error, Lang string
 	}{Signal: sig}))
+}
+
+// blackholeProxy forwards TCP connections to target until frozen is set, then silently drops
+// every byte the client sends without closing anything: a host that died mid-command, never
+// seeing a kill or a close. The server's own bytes still pass, so the exec reply of the command
+// that sets frozen is never lost. It returns the host and port to dial.
+func blackholeProxy(t *testing.T, target string, frozen *atomic.Bool) (string, int) {
+	t.Helper()
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		mu    sync.Mutex
+		conns []net.Conn
+		wg    sync.WaitGroup
+	)
+	pipe := func(dst, src net.Conn, drop *atomic.Bool) {
+		defer wg.Done()
+		buf := make([]byte, 32<<10)
+		for {
+			n, err := src.Read(buf)
+			if n > 0 && (drop == nil || !drop.Load()) {
+				if _, werr := dst.Write(buf[:n]); werr != nil {
+					return
+				}
+			}
+			if err != nil {
+				return
+			}
+		}
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			u, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", target)
+			if err != nil {
+				_ = c.Close()
+				continue
+			}
+			mu.Lock()
+			conns = append(conns, c, u)
+			mu.Unlock()
+			wg.Add(2)
+			go pipe(u, c, frozen)
+			go pipe(c, u, nil)
+		}
+	}()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		mu.Lock()
+		for _, c := range conns {
+			_ = c.Close()
+		}
+		mu.Unlock()
+		wg.Wait()
+	})
+	return "127.0.0.1", ln.Addr().(*net.TCPAddr).Port
 }
 
 // silentListener accepts TCP connections and never speaks ssh, until cleanup. It returns the
