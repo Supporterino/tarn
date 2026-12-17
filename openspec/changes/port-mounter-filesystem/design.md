@@ -47,7 +47,7 @@ type Options struct {
 func New(Options) *Mounter
 func NewHost(*slog.Logger, command.Timeouts, *filesystem.Filesystem) (*Mounter, error)
 type MountDetails struct{ Source, Target, FsType, Label, Options string; Avail, Size, Used int64 }
-var UmountForceArgs = []string{"--force", "--lazy"}
+func UmountForceArgs() []string // fresh []string{"--force", "--lazy"} on every call
 ```
 
 Every method that runs a tool takes `ctx` first. Method names follow the spec.
@@ -92,8 +92,11 @@ Every method that runs a tool takes `ctx` first. Method names follow the spec.
    scope): busy retry (10 attempts, ≥ 1 s each) and, on timeout, `--force --lazy` for `nfs`/`nfs4`
    with upstream's warn wording. The other stale-mount path (a `findmnt` timeout on
    `<staging>/block_device` before unmount) is a NodeUnstageVolume decision and stays in request
-   07, which can call `Umount(target, UmountForceArgs)`. *Rejected:* only exporting the force
-   args and leaving all fallback logic to 07 (contradicts the clarification).
+   07, which can call `Umount(target, UmountForceArgs())`. *Rejected:* only exporting the force
+   args and leaving all fallback logic to 07 (contradicts the clarification). The force args are
+   a function returning a new slice, not an exported `var`, because the repo forbids
+   package-level mutable state (`AGENTS.md`): a caller writing into a shared slice would change
+   every later forced unmount.
 8. **Config values are arguments.** `node.format.<fs>.customOptions` and
    `node.mount.checkFilesystem.<fs>.{customOptions,customFilesystemOptions}` are passed to
    `FormatDevice`/`CheckFilesystem`; request 07 reads them. Upstream's defaults are pure helpers

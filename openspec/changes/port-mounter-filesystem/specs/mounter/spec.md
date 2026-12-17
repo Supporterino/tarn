@@ -194,7 +194,7 @@ Before each command the `Mounter` SHALL log at info level `executing mount comma
 
 ### Requirement: Umount
 
-`Umount(ctx, target, opts)` SHALL run `umount <opts…> <target>` and return nil on success or on exit code 32 (not mounted); any other failure is an error. `UmountForceArgs` SHALL be `["--force", "--lazy"]`. Ported from `src/utils/mount.js` `umount` and `umount_force_extra_args` in `src/driver/index.js`.
+`Umount(ctx, target, opts)` SHALL run `umount <opts…> <target>` and return nil on success or on exit code 32 (not mounted); any other failure is an error. `UmountForceArgs() []string` SHALL return a new slice `["--force", "--lazy"]` on every call (no package-level variable). Ported from `src/utils/mount.js` `umount` and `umount_force_extra_args` in `src/driver/index.js`.
 
 #### Scenario: Not mounted is success
 
@@ -208,8 +208,13 @@ Before each command the `Mounter` SHALL log at info level `executing mount comma
 
 #### Scenario: Forced unmount argv
 
-- **WHEN** `Umount(ctx, "/stage", UmountForceArgs)` runs
+- **WHEN** `Umount(ctx, "/stage", UmountForceArgs())` runs
 - **THEN** the fake receives `["umount", "--force", "--lazy", "/stage"]`
+
+#### Scenario: Force args are not shared
+
+- **WHEN** a caller sets `a := UmountForceArgs(); a[0] = "-x"` and then calls `UmountForceArgs()` again
+- **THEN** the second call returns `["--force", "--lazy"]`
 
 #### Scenario: Other failure
 
@@ -237,7 +242,7 @@ Before each command the `Mounter` SHALL log at info level `executing mount comma
 
 ### Requirement: Stale NFS force unmount
 
-When the final `Umount` error is a timeout, `UmountWithFallback` SHALL log warn `hit timeout waiting to unmount path: <target>`, call `GetMountDetails(target, nil, nil)`, and for `FsType` `nfs` or `nfs4` log warn `detected stale nfs filesystem, attempting to force unmount: <target>` and return `Umount(target, UmountForceArgs)`; for other types it SHALL return the timeout error. Ported from `src/driver/index.js` NodeUnstageVolume/NodeUnpublishVolume.
+When the final `Umount` error is a timeout, `UmountWithFallback` SHALL log warn `hit timeout waiting to unmount path: <target>`, call `GetMountDetails(target, nil, nil)`, and for `FsType` `nfs` or `nfs4` log warn `detected stale nfs filesystem, attempting to force unmount: <target>` and return `Umount(target, UmountForceArgs())`; for other types it SHALL return the timeout error. Ported from `src/driver/index.js` NodeUnstageVolume/NodeUnpublishVolume.
 
 #### Scenario: Stale NFS
 
