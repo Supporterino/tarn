@@ -1,3 +1,0 @@
-kind: Fixed
-body: "A config that lists VOLUME_CONDITION in service.controller.capabilities.rpc or service.node.capabilities.rpc starts again; the name is dropped with a warning because the CSI spec no longer has it."
-time: 2026-12-17T12:00:00.000000+01:00

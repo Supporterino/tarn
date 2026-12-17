@@ -1,3 +1,0 @@
-kind: Added
-body: "Project structure for the Go port of democratic-csi: package layout, Taskfile, linting and CI."
-time: 2026-12-10T12:01:00.000000+01:00

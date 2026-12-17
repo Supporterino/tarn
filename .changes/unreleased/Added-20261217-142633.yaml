@@ -1,3 +1,0 @@
-kind: Added
-body: "The node service has an iSCSI attacher (stage, publish, expand and unstage, single-portal or multipath with CHAP); no driver uses it yet."
-time: 2026-12-17T14:26:33.000000+01:00

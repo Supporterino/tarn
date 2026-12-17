@@ -1,3 +1,0 @@
-kind: Added
-body: "Tarn now generates volume ids, renders Handlebars templates and looks up volume contexts exactly like democratic-csi, ready for the storage drivers that follow."
-time: 2026-12-11T17:12:21.000000+01:00
