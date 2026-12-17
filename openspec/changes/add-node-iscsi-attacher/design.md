@@ -52,14 +52,21 @@ the unstaged parent. If any sibling is in use, logout and node DB deletion are s
 session, and info `skipping iscsi logout, session <target> <persistent portal> still in use by <s>`
 is logged. Unstage still removes the staging path.
 
-A sibling `<s>` is in use when any of these holds:
-- (a) `DeviceIsMounted(/dev/<s>)`, or the dm device whose `/sys/block/<dm>/slaves` include it
+The checks cover the sibling disk `/dev/<s>` and each of its partitions: `/dev/<p>` for every child
+of type `part` in `GetBlockDevice(/dev/<s>)` (lsblk, already on `node.Filesystem`). Stage mounts the
+last partition of a partitioned LUN (`/dev/sdc2`, D4), so checking only the whole disk would log out
+under a mounted sibling. Writing `<n>` for the name of the disk or of one of its partitions, a
+sibling `<s>` is in use when any of these holds for some `<n>`:
+- (a) `DeviceIsMounted(/dev/<n>)`, or the dm device whose `/sys/block/<dm>/slaves` include it
   (`GetDeviceMapperDeviceFromSlaves`) is mounted;
-- (b) a `ListMounts` entry has source `/dev/<s>` or a source ending in `[/<s>]`. This is a
+- (b) a `ListMounts` entry has source `/dev/<n>` or a source ending in `[/<n>]`. This is a
   devtmpfs/udev bind of the device node, which is how block staging looks; `findmnt --source`
   cannot match it, hence the new `ListMounts` without `--nofsroot`, read once per `Detach`;
-- (c) `GetDeviceHolders(/dev/<s>)` is non-empty after removing the holders of the unstaged parent
-  disk (the volume's own dm device).
+- (c) `GetDeviceHolders(/dev/<n>)` is non-empty after removing the holders of the unstaged parent
+  disk (the volume's own dm device). A partition has no `/sys/block/<p>`, so `GetDeviceHolders`
+  falls back to `/sys/class/block/<p>/holders`.
+
+The info line always names the sibling disk `<s>`, also when a partition made it in use.
 
 The own-dm exclusion needs no change to the `BlockDetacher` interface, because the parent's holders
 are the unstaged volume's dm device. With no sibling, the path is upstream's (30 s loops, 2 s

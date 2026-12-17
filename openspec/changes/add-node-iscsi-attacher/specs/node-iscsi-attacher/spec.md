@@ -163,7 +163,7 @@ D5.
 - **THEN** logout and node DB deletion run exactly as in "Logout and delete loops", and no sibling check runs
 
 #### Scenario: Sibling present but idle
-- **WHEN** the session also lists `sdc`, and `sdc` is not mounted, not bind mounted and has no holders
+- **WHEN** the session also lists `sdc`, and neither `sdc` nor any of its partitions is mounted, bind mounted or held
 - **THEN** logout and node DB deletion run
 
 #### Scenario: Staging removed while skipping
@@ -172,10 +172,10 @@ D5.
 
 ### Requirement: Sibling in use by a mount
 
-A sibling `/dev/<s>` SHALL be in use when `DeviceIsMounted("/dev/<s>")` is true. It SHALL also be
-in use when `GetDeviceMapperDeviceFromSlaves(["/dev/<s>"], false)` names a dm device (from
-`/sys/block/<dm>/slaves`) for which `DeviceIsMounted` is true. Tarn addition (last-user rule, case
-a).
+A sibling's devices are `/dev/<s>` and each of its partitions, `/dev/<p>` for every `part` child of
+`GetBlockDevice("/dev/<s>")`. The sibling SHALL be in use when `DeviceIsMounted` is true for one of
+its devices, or when `GetDeviceMapperDeviceFromSlaves([<device>], false)` names a dm device for
+which `DeviceIsMounted` is true. The info line names `<s>`. Tarn addition (last-user rule, case a).
 
 #### Scenario: Sibling filesystem mount
 - **WHEN** LUN 0 (`sdb`) is unstaged while LUN 1 (`sdc`) of the same session is mounted ext4 at another staging path
@@ -185,22 +185,30 @@ a).
 - **WHEN** `sdc` is a slave of `dm-1` and `dm-1` is mounted
 - **THEN** logout is skipped and the info line names `sdc`
 
+#### Scenario: Sibling partition mounted
+- **WHEN** `sdc` has partitions `sdc1` and `sdc2`, and `/dev/sdc2` is mounted ext4 at another staging path while `/dev/sdc` itself is not mounted
+- **THEN** no `iscsiadm -u` or `-o delete` runs and the info line names `sdc`
+
 ### Requirement: Sibling in use by a block bind mount
 
-A sibling SHALL be in use when the mount table from `ListMounts` has an entry whose source is
-`/dev/<s>`, or whose source ends in `[/<s>]` (a devtmpfs or udev bind of `/dev/<s>`, which is how
-block staging appears). The table SHALL be read at most once per `Detach` call. Tarn addition
-(last-user rule, case b).
+A sibling SHALL be in use when the `ListMounts` table has an entry whose source is `/dev/<n>`, or
+ends in `[/<n>]` (a devtmpfs or udev bind of `/dev/<n>`, which is how block staging appears), where
+`<n>` is `<s>` or the name of one of its partitions (as in "Sibling in use by a mount"). The table
+SHALL be read at most once per `Detach` call. Tarn addition (last-user rule, case b).
 
 #### Scenario: Sibling block bind mount
 - **WHEN** `findmnt --list` shows source `udev[/sdc]` at `/var/lib/kubelet/plugins/kubernetes.io/csi/staging/v2/block_device`
 - **THEN** logout is skipped and the info line names `sdc`
 
+#### Scenario: Sibling partition block bind mount
+- **WHEN** `sdc` has partition `sdc1` and `findmnt --list` shows source `udev[/sdc1]` and no entry for `sdc`
+- **THEN** logout is skipped and the info line names `sdc`
+
 ### Requirement: Sibling in use by a device-mapper holder
 
-A sibling SHALL be in use when `GetDeviceHolders("/dev/<s>")` (`/sys/block/<s>/holders`) is not
-empty after removing every holder of the unstaged parent disk, that is, the unstaged volume's own dm
-device. Tarn addition (last-user rule, case c).
+A sibling SHALL be in use when `GetDeviceHolders` of `/dev/<s>` or of one of its partitions (as in
+"Sibling in use by a mount") is not empty after removing every holder of the unstaged parent disk,
+that is, the unstaged volume's own dm device. Tarn addition (last-user rule, case c).
 
 #### Scenario: Sibling via multipath dm
 - **WHEN** the unstaged `sdb` is held by `dm-0`, the sibling `sdc` is held by `dm-1`, and nothing is mounted
@@ -209,6 +217,10 @@ device. Tarn addition (last-user rule, case c).
 #### Scenario: Own dm device excluded
 - **WHEN** the sibling's only holder is `dm-0`, which also holds the unstaged `sdb`
 - **THEN** that holder does not make the sibling in use
+
+#### Scenario: Sibling partition held by a dm device
+- **WHEN** the sibling `sdc` has no holders but its partition `sdc1` is held by `dm-2`, and nothing is mounted
+- **THEN** logout is skipped and the info line names `sdc`
 
 ### Requirement: Logout and delete loops
 

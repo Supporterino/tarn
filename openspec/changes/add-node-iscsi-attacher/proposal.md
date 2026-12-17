@@ -24,12 +24,14 @@ the same format/fsck/mount behaviour, so that a PV created by democratic-csi sta
 - `internal/node`: an `iscsi` block detacher for `NodeUnstageVolume`. It logs out of the session
   and deletes the node DB entry (upstream's 30 s loops), but skips both while another SCSI disk of
   the same session is in use (the "last user" rule; Tarn addition). A sibling disk counts as in use
-  when it is:
+  when it, or one of its partitions (Stage mounts the last partition of a partitioned LUN, for
+  example `/dev/sdc2`), is:
   - mounted directly or through its dm device,
-  - bind mounted as a block volume (findmnt source `/dev/<s>` or `…[/<s>]`), or
+  - bind mounted as a block volume (findmnt source `/dev/<n>` or `…[/<n>]`), or
   - held by a dm device other than the unstaged volume's own.
 - `internal/mounter`: `ListMounts` (the full mount table, with bind roots).
-- `internal/filesystem`: `GetDeviceHolders` (`/sys/block/<dev>/holders`).
+- `internal/filesystem`: `GetDeviceHolders` (`/sys/block/<dev>/holders`, or
+  `/sys/class/block/<part>/holders` for a partition).
 - `internal/node`: the generic block-device mount path that upstream runs for `iscsi`
   (and later `nvmeof`, `zfs-local` zvols): default `ext4`, last-partition selection and
   `expandPartition`, ntfs partitioning, format on first use with `node.format.<fs>.customOptions`,
