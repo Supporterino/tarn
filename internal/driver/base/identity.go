@@ -66,30 +66,32 @@ func NewIdentity(cfg *config.Config, o IdentityOptions) (*Identity, error) {
 // capabilityValues reads the string list at key (or def when missing or null) and maps each
 // entry through enum.
 func capabilityValues(cfg *config.Config, key string, def []string, enum map[string]int32) ([]int32, error) {
-	names := def
-	if v, ok := cfg.Get(key); ok && v != nil {
-		list, ok := v.([]any)
-		if !ok {
-			return nil, fmt.Errorf("invalid value %v in %s: want a list", v, key)
-		}
-		names = make([]string, 0, len(list))
-		for _, e := range list {
-			s, ok := e.(string)
-			if !ok {
-				return nil, fmt.Errorf("invalid value %v in %s: want a string", e, key)
-			}
-			names = append(names, s)
-		}
+	names, err := capabilityNames(cfg, key, def)
+	if err != nil {
+		return nil, err
 	}
-	out := make([]int32, 0, len(names))
-	for _, n := range names {
-		v, ok := enum[n]
-		if !ok {
-			return nil, fmt.Errorf("invalid value %q in %s", n, key)
-		}
-		out = append(out, v)
+	return capabilityValuesFromNames(names, key, enum)
+}
+
+// capabilityNames returns the list configured at key, or def when the key is absent or null.
+func capabilityNames(cfg *config.Config, key string, def []string) ([]string, error) {
+	v, ok := cfg.Get(key)
+	if !ok || v == nil {
+		return def, nil
 	}
-	return out, nil
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("invalid value %v in %s: want a list", v, key)
+	}
+	names := make([]string, 0, len(list))
+	for _, e := range list {
+		s, ok := e.(string)
+		if !ok {
+			return nil, fmt.Errorf("invalid value %v in %s: want a string", e, key)
+		}
+		names = append(names, s)
+	}
+	return names, nil
 }
 
 // GetPluginInfo returns the plugin name and version.

@@ -44,7 +44,8 @@ Rules to keep:
   `1.14.0`. It does not select a proto (the port always speaks `csi.v1`, see
   [Intentional differences](#intentional-differences)); it **gates advertised capabilities**
   exactly as upstream does with `semver.satisfies(csiVersion, …)`:
-  `>=1.2.0` LIST_VOLUMES_PUBLISHED_NODES handling, `>=1.3.0` GET_VOLUME and VOLUME_CONDITION,
+  `>=1.2.0` LIST_VOLUMES_PUBLISHED_NODES handling, `>=1.3.0` GET_VOLUME (VOLUME_CONDITION is not advertised, see
+  [Intentional differences](#intentional-differences)),
   `>=1.5.0` SINGLE_NODE_MULTI_WRITER and VOLUME_MOUNT_GROUP. Search `semver.satisfies` in `src/`
   for the full list.
 - When `CONTAINER_SANDBOX_MOUNT_POINT` is set (Windows HostProcess), the config path is prefixed
@@ -279,3 +280,4 @@ port node and the reverse.
 | `NodeStageVolume` reads `capability.mount.mount_flags` for an `smb` volume with a block capability, and for a capability with no access type, and throws a `TypeError` | `smb` with a block capability stages like any block volume (bind of `//<server>/<share>` to `block_device`, no `guest`/`gid`); a capability with no access type is treated as a mount capability with no capability flags | A crash fix; no working configuration changes. |
 | A `node.mount.mount_flags` that is not a string (for example a number after JSON coercion) throws `TypeError: … split is not a function` | `NodeStageVolume` fails with `INTERNAL` `node.mount.mount_flags: want a string`; `null`, `false`, `0` and an empty string still add nothing | A clear error at the source instead of a crash. |
 | `NodeGetVolumeStats` adds `volume_condition: {abnormal: false, message: "OK"}` when `VOLUME_CONDITION` is advertised (`--csi-version` >= 1.3.0) | `NodeGetVolumeStats` never sends `volume_condition` | CSI spec v1.14.0 defines neither `VolumeCondition` nor the `VOLUME_CONDITION` capability; the volume stats (bytes, inodes) are unchanged. |
+| `VOLUME_CONDITION` in `service.controller.capabilities.rpc` / `service.node.capabilities.rpc` is advertised (`--csi-version` >= 1.3.0) | Accepted in both lists and dropped, with one warning per list: `VOLUME_CONDITION was removed from the CSI spec and is not advertised`; every other unknown name is still an error | CSI spec v1.14.0 has no such capability; an existing config that lists it keeps starting. |

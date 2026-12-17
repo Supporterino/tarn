@@ -1,7 +1,9 @@
 package base
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -191,5 +193,25 @@ func TestConfiguredCapabilities(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestRemovedVolumeCondition(t *testing.T) { // scenario: VOLUME_CONDITION is accepted and dropped
+	yaml := "service:\n  controller:\n    capabilities:\n      rpc: [CREATE_DELETE_VOLUME, VOLUME_CONDITION]\n  node:\n    capabilities:\n      rpc: [VOLUME_CONDITION, GET_VOLUME_STATS]\n"
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	b, err := New(loadConfig(t, yaml), Options{CSIVersion: semver.MustParse("1.5.0"), Logger: logger})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := controllerNames(t, b), []string{"CREATE_DELETE_VOLUME"}; !slices.Equal(got, want) {
+		t.Errorf("ControllerGetCapabilities = %v, want %v", got, want)
+	}
+	if got, want := nodeNames(t, b), []string{"GET_VOLUME_STATS"}; !slices.Equal(got, want) {
+		t.Errorf("NodeGetCapabilities = %v, want %v", got, want)
+	}
+	const msg = "VOLUME_CONDITION was removed from the CSI spec and is not advertised"
+	if n := strings.Count(buf.String(), msg); n != 2 {
+		t.Errorf("warning logged %d times, want once per list (2):\n%s", n, buf.String())
 	}
 }

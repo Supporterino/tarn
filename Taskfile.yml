@@ -70,6 +70,7 @@ tasks:
         msg: "golangci-lint not found; run `task tools`"
     cmds:
       - golangci-lint run
+      - GOOS=linux golangci-lint run # checks the _linux.go files on macOS
 
   test:
     desc: Unit tests with the race detector (same command as the Loomwright full-suite gate)

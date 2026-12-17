@@ -27,7 +27,12 @@ func defaultSysFS() (fs.FS, error) { return os.DirFS("/sys"), nil }
 // defaultWriteSys writes to an existing sysfs file; it never creates one.
 func defaultWriteSys(name string, data []byte) error {
 	p := filepath.Join("/sys", name)
-	f, err := os.OpenFile(p, os.O_WRONLY, 0)
+	root, err := os.OpenRoot("/sys")
+	if err != nil {
+		return fmt.Errorf("filesystem: write %s: %w", p, err)
+	}
+	defer func() { _ = root.Close() }() // a directory handle; a close error has nothing to report
+	f, err := root.OpenFile(name, os.O_WRONLY, 0)
 	if err != nil {
 		return fmt.Errorf("filesystem: write %s: %w", p, err)
 	}

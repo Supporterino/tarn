@@ -92,14 +92,14 @@ func New(cfg *config.Config, o Options) (*Base, error) {
 	if b.logger == nil {
 		b.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	cc, err := rpcValues(cfg, controllerRPCKey, o.ControllerDefaults, o.CSIVersion, csi.ControllerServiceCapability_RPC_Type_value)
+	cc, err := rpcValues(cfg, b.logger, controllerRPCKey, o.ControllerDefaults, o.CSIVersion, csi.ControllerServiceCapability_RPC_Type_value)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range cc {
 		b.controllerCaps = append(b.controllerCaps, csi.ControllerServiceCapability_RPC_Type(v))
 	}
-	nc, err := rpcValues(cfg, nodeRPCKey, o.NodeDefaults, o.CSIVersion, csi.NodeServiceCapability_RPC_Type_value)
+	nc, err := rpcValues(cfg, b.logger, nodeRPCKey, o.NodeDefaults, o.CSIVersion, csi.NodeServiceCapability_RPC_Type_value)
 	if err != nil {
 		return nil, err
 	}

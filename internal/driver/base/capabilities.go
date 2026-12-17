@@ -3,6 +3,8 @@ package base
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"slices"
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/container-storage-interface/spec/lib/go/csi"
@@ -13,6 +15,10 @@ import (
 const (
 	controllerRPCKey = "service.controller.capabilities.rpc"
 	nodeRPCKey       = "service.node.capabilities.rpc"
+
+	// removedCapability is accepted in the rpc lists but dropped: CSI spec v1.14.0 has no
+	// VOLUME_CONDITION capability.
+	removedCapability = "VOLUME_CONDITION"
 )
 
 // Gate adds capability names when the CSI version satisfies Constraint.
@@ -49,7 +55,7 @@ func (g GatedCapabilities) Resolve(v *semver.Version) ([]string, error) {
 // rpcValues resolves the capability names at key. Unlike [capabilityValues] (used by Identity),
 // a key that is present but null yields ["UNKNOWN"], as upstream's `rpc || ["UNKNOWN"]` does;
 // a missing key yields the gated defaults.
-func rpcValues(cfg *config.Config, key string, def GatedCapabilities, v *semver.Version, enum map[string]int32) ([]int32, error) {
+func rpcValues(cfg *config.Config, logger *slog.Logger, key string, def GatedCapabilities, v *semver.Version, enum map[string]int32) ([]int32, error) {
 	val, ok := cfg.Get(key)
 	if ok && val == nil {
 		return capabilityValuesFromNames([]string{"UNKNOWN"}, key, enum)
@@ -61,7 +67,15 @@ func rpcValues(cfg *config.Config, key string, def GatedCapabilities, v *semver.
 		}
 		return capabilityValuesFromNames(names, key, enum)
 	}
-	return capabilityValues(cfg, key, nil, enum)
+	names, err := capabilityNames(cfg, key, nil)
+	if err != nil {
+		return nil, err
+	}
+	if slices.Contains(names, removedCapability) {
+		logger.Warn(removedCapability+" was removed from the CSI spec and is not advertised", "key", key)
+		names = slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == removedCapability })
+	}
+	return capabilityValuesFromNames(names, key, enum)
 }
 
 func capabilityValuesFromNames(names []string, key string, enum map[string]int32) ([]int32, error) {
