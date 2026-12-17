@@ -119,7 +119,10 @@ func (s *Service) formatAndCheck(ctx context.Context, staging, device, fs string
 	if err != nil {
 		return fs, err
 	}
-	fs = info["type"]
+	// udev data may not be ready right after mkfs; upstream falls back to ext4 (index.js 1610-1624)
+	if fs = info["type"]; fs == "" {
+		fs = "ext4"
+	}
 
 	mounted, err := s.mounter.DeviceIsMountedAtPath(ctx, device, staging)
 	if err != nil || mounted {

@@ -145,6 +145,14 @@ func TestBlockDeviceStageFormat(t *testing.T) {
 		})
 		bdOK(t, err)
 	})
+	t.Run("Empty detected type falls back to ext4", func(t *testing.T) { // scenario: Format on first use
+		_, err := bdRun(t, "", "", func(st string) []command.Expectation {
+			p := bdPlain(st)
+			p.lsblkFsType, p.format, p.blkidType = "", mkfs("-m", "0", "/dev/sdb"), ""
+			return bdWhole(p)
+		})
+		bdOK(t, err)
+	})
 	t.Run("Already formatted", func(t *testing.T) { // scenario: Already formatted
 		_, err := bdRun(t, "", "", func(st string) []command.Expectation {
 			p := bdPlain(st)
