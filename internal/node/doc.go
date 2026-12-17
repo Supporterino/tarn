@@ -3,6 +3,5 @@
 //
 // Ported from democratic-csi (reference/democratic-csi):
 //   - src/driver/index.js (NodeStageVolume ... NodeExpandVolume)
-//
-// Status: not yet implemented; see docs/roadmap.md for the request that fills it in.
+//   - src/utils/general.js (retry)
 package node
