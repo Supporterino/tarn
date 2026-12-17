@@ -1,0 +1,60 @@
+[
+  {
+    "fields": {
+      "current_portal": "10.0.0.1:3260,1",
+      "persistent_portal": "10.0.0.1:3260,1",
+      "target": "iqn.x:v1"
+    },
+    "sections": {
+      "attached_scsi_devices": {},
+      "chap": {
+        "password": "********",
+        "password_in": "********",
+        "username": "\u003cempty\u003e",
+        "username_in": "\u003cempty\u003e"
+      },
+      "interface": {
+        "iface_hwaddress": "default",
+        "iface_initiatorname": "iqn.1993-08.org.debian:01:abcdef",
+        "iface_ipaddress": "10.0.0.10",
+        "iface_name": "default",
+        "iface_netdev": "default",
+        "iface_transport": "tcp",
+        "internal_iscsid_session_state": "NO CHANGE",
+        "iscsi_connection_state": "LOGGED IN",
+        "iscsi_session_state": "LOGGED_IN",
+        "sid": "2"
+      },
+      "negotiated_iscsi_params": {
+        "data_digest": "None",
+        "first_burst_length": "131072",
+        "header_digest": "None",
+        "immediate_data": "Yes",
+        "initial_r2_t": "Yes",
+        "max_burst_length": "16776192",
+        "max_outstanding_r2_t": "1",
+        "max_recv_data_segment_length": "262144",
+        "max_xmit_data_segment_length": "131072"
+      },
+      "timeouts": {
+        "abort_timeout": "15",
+        "lun_reset_timeout": "30",
+        "recovery_timeout": "120",
+        "target_reset_timeout": "30"
+      }
+    },
+    "host": {
+      "number": "2",
+      "state": "running",
+      "devices": [
+        {
+          "channel": "00",
+          "id": "0",
+          "lun": "0",
+          "attached_scsi_disk": "sdb",
+          "state": "running"
+        }
+      ]
+    }
+  }
+]

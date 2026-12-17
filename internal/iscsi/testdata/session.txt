@@ -1,0 +1,3 @@
+# open-iscsi 2.1.8, iscsiadm -m session; hand-written, not captured live
+tcp: [1] 10.0.0.1:3260,1 iqn.x:v1 (non-flash)
+tcp: [3] [fd00::1]:3260,1 iqn.x:v2 (non-flash)

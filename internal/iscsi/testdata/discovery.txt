@@ -1,0 +1,2 @@
+# open-iscsi 2.1.8, iscsiadm -m discovery -t sendtargets -p 10.0.0.1; hand-written, not captured live
+10.0.0.1:3260,1 iqn.2005-10.org.freenas.ctl:vol1

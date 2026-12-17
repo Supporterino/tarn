@@ -1,0 +1,51 @@
+# open-iscsi 2.1.8, iscsiadm -m session -P 3; hand-written, not captured live
+iSCSI Transport Class version 2.0-870
+version 2.1.8
+Target: iqn.x:v1 (non-flash)
+	Current Portal: 10.0.0.1:3260,1
+	Persistent Portal: 10.0.0.1:3260,1
+		**********
+		Interface:
+		**********
+		Iface Name: default
+		Iface Transport: tcp
+		Iface Initiatorname: iqn.1993-08.org.debian:01:abcdef
+		Iface IPaddress: 10.0.0.10
+		Iface HWaddress: default
+		Iface Netdev: default
+		SID: 2
+		iSCSI Connection State: LOGGED IN
+		iSCSI Session State: LOGGED_IN
+		Internal iscsid Session State: NO CHANGE
+		*********
+		Timeouts:
+		*********
+		Recovery Timeout: 120
+		Target Reset Timeout: 30
+		LUN Reset Timeout: 30
+		Abort Timeout: 15
+		*****
+		CHAP:
+		*****
+		username: <empty>
+		password: ********
+		username_in: <empty>
+		password_in: ********
+		************************
+		Negotiated iSCSI params:
+		************************
+		HeaderDigest: None
+		DataDigest: None
+		MaxRecvDataSegmentLength: 262144
+		MaxXmitDataSegmentLength: 131072
+		FirstBurstLength: 131072
+		MaxBurstLength: 16776192
+		ImmediateData: Yes
+		InitialR2T: Yes
+		MaxOutstandingR2T: 1
+		************************
+		Attached SCSI devices:
+		************************
+		Host Number: 2	State: running
+		scsi2 Channel 00 Id 0 Lun: 0
+			Attached scsi disk sdb		State: running
