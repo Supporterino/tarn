@@ -24,12 +24,17 @@ func (f *Filesystem) GetDeviceHolders(ctx context.Context, device string) ([]str
 		return nil, err
 	}
 	name := path.Base(resolved)
-	entries, err := fs.ReadDir(sys, "block/"+name+"/holders")
+	// A partition has no /sys/block/<name>, only /sys/class/block/<name>.
+	dir := "block/" + name
+	if _, err := fs.Stat(sys, dir); errors.Is(err, fs.ErrNotExist) {
+		dir = "class/block/" + name
+	}
+	entries, err := fs.ReadDir(sys, dir+"/holders")
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("filesystem: read /sys/block/%s/holders: %w", name, err)
+		return nil, fmt.Errorf("filesystem: read /sys/%s/holders: %w", dir, err)
 	}
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {
