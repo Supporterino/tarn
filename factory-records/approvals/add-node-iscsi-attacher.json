@@ -1,0 +1,15 @@
+{
+  "changeId": "add-node-iscsi-attacher",
+  "approver": "lars@roth-kl.de",
+  "specCommit": "cc369da0cddf820b4648f0ea24b96e9c479a054c",
+  "hash": "f96b2b4beafd09c830e15e3a777e09ec41cd923e491d0692559a320c0d6962f0",
+  "approvedAt": "2026-12-17T13:54:09.527Z",
+  "history": [
+    {
+      "hash": "ba5016d3bac44829d7f3ede1d27aaa36903c463c5c4e38992491b66539decb21",
+      "specCommit": "3d059e33cb2a68a05ad17dfe72e954148cfa8658",
+      "at": "2026-12-17T12:54:38.058Z",
+      "reason": "reword: review findings applied"
+    }
+  ]
+}
