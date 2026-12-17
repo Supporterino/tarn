@@ -145,9 +145,31 @@ type siblingCheck struct {
 	ownLoaded bool
 }
 
-// inUse reports whether sibling s (a name such as sdc) is mounted, bind mounted as a block
-// device, or held by a device-mapper device that does not also hold the unstaged device.
+// inUse reports whether sibling s (a name such as sdc) or any of its partitions is mounted, bind
+// mounted as a block device, or held by a device-mapper device that does not also hold the
+// unstaged device.
 func (c *siblingCheck) inUse(ctx context.Context, s string) (bool, error) {
+	d := c.d
+	bd, err := d.fs.GetBlockDevice(ctx, "/dev/"+s)
+	if err != nil {
+		return false, err
+	}
+	names := []string{s}
+	for _, ch := range bd.Children {
+		if ch.Type == "part" {
+			names = append(names, ch.Name)
+		}
+	}
+	for _, n := range names {
+		if used, err := c.deviceInUse(ctx, n); err != nil || used {
+			return used, err
+		}
+	}
+	return false, nil
+}
+
+// deviceInUse runs the in-use checks for one device name (a sibling or one of its partitions).
+func (c *siblingCheck) deviceInUse(ctx context.Context, s string) (bool, error) {
 	dev := "/dev/" + s
 	d := c.d
 

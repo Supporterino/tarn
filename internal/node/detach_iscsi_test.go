@@ -29,6 +29,7 @@ type detHost struct {
 	Mounter
 
 	notISCSI map[string]bool
+	parts    map[string][]string // sibling name -> partition names
 	holders  map[string][]string // by device path
 	slaves   map[string]string   // slave path -> dm path
 	mounted  map[string]bool     // device path -> mounted
@@ -55,6 +56,16 @@ func (h *detHost) count(prefix string) int {
 func (h *detHost) DeviceIsIscsi(_ context.Context, dev string) (bool, error) {
 	h.calls = append(h.calls, "iscsi "+dev)
 	return !h.notISCSI[dev], nil
+}
+
+func (h *detHost) GetBlockDevice(_ context.Context, dev string) (filesystem.BlockDevice, error) {
+	h.calls = append(h.calls, "blockdevice "+dev)
+	name := strings.TrimPrefix(dev, "/dev/")
+	bd := filesystem.BlockDevice{Name: name, Type: "disk"}
+	for _, p := range h.parts[name] {
+		bd.Children = append(bd.Children, filesystem.BlockDevice{Name: p, Type: "part"})
+	}
+	return bd, nil
 }
 
 func (h *detHost) GetBlockDeviceParent(_ context.Context, dev string) (filesystem.BlockDevice, error) {
@@ -217,6 +228,42 @@ func TestDetachISCSI(t *testing.T) {
 			},
 			sessions: two,
 			skipped:  "sdc",
+		},
+		{
+			name: "sibling partition mounted", // scenario: Sibling partition mounted
+			host: func(h *detHost) {
+				h.parts = map[string][]string{"sdc": {"sdc1", "sdc2"}}
+				h.mounted = map[string]bool{"/dev/sdc2": true}
+			},
+			sessions: two,
+			skipped:  "sdc",
+		},
+		{
+			name: "sibling partition block bind mount", // scenario: Sibling partition block bind mount
+			host: func(h *detHost) {
+				h.parts = map[string][]string{"sdc": {"sdc1"}}
+				h.mounts = []mounter.MountDetails{{Source: "udev[/sdc1]", Target: "/staging/block_device"}}
+			},
+			sessions: two,
+			skipped:  "sdc",
+		},
+		{
+			name: "sibling partition held by a dm device", // scenario: Sibling partition held by a dm device
+			host: func(h *detHost) {
+				h.parts = map[string][]string{"sdc": {"sdc1"}}
+				h.holders = map[string][]string{"/dev/sdb": {"/dev/dm-0"}, "/dev/sdc1": {"/dev/dm-2"}}
+			},
+			sessions: two,
+			skipped:  "sdc",
+		},
+		{
+			name: "sibling partitions idle",
+			host: func(h *detHost) {
+				h.parts = map[string][]string{"sdc": {"sdc1"}}
+				h.mounts = []mounter.MountDetails{{Source: "udev[/sdc10]", Target: "/x"}}
+			},
+			sessions: two,
+			want:     detLogout,
 		},
 		{
 			name: "own dm holder excluded",

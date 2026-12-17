@@ -274,6 +274,7 @@ func TestISCSIRPCUnstage(t *testing.T) {
 				rpcUnstageLead(staging),
 				rpcDetachLead(rpcFixture(t, "session-P3-two-luns.txt")),
 				[]command.Expectation{
+					realpathEx("/dev/sdc", "/dev/sdc"), lsblkOneEx("/dev/sdc", "iscsi"), // GetBlockDevice(sdc)
 					realpathEx("/dev/sdc", "/dev/sdc"), // DeviceIsMounted(sdc)
 					{Argv: append([]string{"findmnt", "--source", "/dev/sdc"}, findmntTail...), Result: mountJSON("/dev/sdc", "/mnt/other", "ext4")},
 					ex("rmdir", staging),
