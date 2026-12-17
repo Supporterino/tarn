@@ -32,6 +32,9 @@ type StageResult struct {
 	FsType string
 	// MountFlags replaces the request's flags when the attacher changed them.
 	MountFlags []string
+	// BlockDevice reports that Device is a local block device (iscsi, nvmeof, zvol): mount access
+	// partitions, formats, checks and grows it.
+	BlockDevice bool
 	// Done means the attacher mounted the volume itself and the Service has nothing left to do.
 	Done bool
 }

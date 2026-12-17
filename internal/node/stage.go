@@ -15,8 +15,8 @@ import (
 
 // NodeStageVolume stages a volume at staging_target_path with the attacher of its
 // node_attach_driver. Mount access mounts the device there (unless it already is); block access
-// bind mounts it to <staging>/block_device. Format, partition and fsck for block devices belong
-// to the block attachers (request 08).
+// bind mounts it to <staging>/block_device. A device the attacher reports as a block device
+// (StageResult.BlockDevice) is also partitioned, formatted, checked and grown first.
 //
 // Ported from src/driver/index.js NodeStageVolume (POSIX branch, 744-846, 1333-1341, 1609-1762).
 func (s *Service) NodeStageVolume(ctx context.Context, req *csi.NodeStageVolumeRequest) (*csi.NodeStageVolumeResponse, error) {
@@ -68,9 +68,12 @@ func (s *Service) NodeStageVolume(ctx context.Context, req *csi.NodeStageVolumeR
 		return &csi.NodeStageVolumeResponse{}, nil
 	}
 
-	if block {
+	switch {
+	case block:
 		err = s.stageBlock(ctx, staging, res)
-	} else {
+	case res.BlockDevice:
+		err = s.stageBlockDeviceMount(ctx, staging, vcap, f, res)
+	default:
 		err = s.stageMount(ctx, staging, vcap, f, res)
 	}
 	if err != nil {
