@@ -61,7 +61,7 @@ Environment variables read by upstream that the port honours with the same meani
 | `CONTAINER_SANDBOX_MOUNT_POINT` | Windows HostProcess path prefix |
 | `DEMOCRATIC_CSI_IS_CONTAINER` | running inside the published image |
 | `MOUNT_DEFAULT_TIMEOUT`, `FILESYSTEM_DEFAULT_TIMEOUT`, `ISCSI_DEFAULT_TIMEOUT`, `NVMEOF_DEFAULT_TIMEOUT`, `RESTIC_DEFAULT_TIMEOUT`, `KOPIA_DEFAULT_TIMEOUT` | per-tool command timeouts in ms; digits only, `0` or empty keeps the default, any other value logs `invalid <VAR> set: <value>` and keeps the default (ported from `src/utils/mount.js`). Defaults: mount, iSCSI, NVMe-oF 30 s; restic, kopia 90 s; filesystem none |
-| `FILESYSTEM_TYPE_DETECTION_STRATEGY` | how the fs type of a device is detected |
+| `FILESYSTEM_TYPE_DETECTION_STRATEGY` | how the fs type of a device is detected: `lsblk` (default; needs udev data) or `blkid`; any other value fails formatting checks with `unknown filesystem detection strategy: <value>` |
 | `SSH_REUSE_CONNECTION` | one connection per `sshConnection` is reused for all commands unless the value is exactly `0`; then every command gets its own connection (upstream `exec`/`_nexec`) |
 
 Node.js-only variables (`NODE_OPTIONS_CSI_*`, `MANUAL_GC*`, `LOG_MEMORY_USAGE*`,
@@ -274,3 +274,4 @@ port node and the reverse.
 | `send_receive` runs `/bin/sh -c '<sudo> zfs send … \| <sudo> zfs receive …'` with `zfs` from `PATH`, inside the chroot when one is set | One `command.Pipeline`: two argv processes locally, or one quoted remote line over ssh; each stage is `[sudo -n] [chroot <dir>] <zfs.cli.paths.zfs> send\|receive …` | No shell (ADR 0006, ADR 0019); the same path and prefix as every other zfs command. |
 | The error message of a failed command is the raw stderr (`zfsErrorStr` in `src/utils/zfs.js`, and the reject shape of the other executors) | The trimmed stderr followed by ` (exit code N)` (`command.CombinedErrorMessage`, request 04); the timeout text `Process killed due to timeout.` is unchanged | The substrings drivers and users search for (`dataset does not exist`, `dataset already exists`, …) stay present; the exit code helps diagnosis; drivers branch on typed `zfs.Err*` sentinels instead. |
 | `generateZvolSize` with a block size outside 512…128k computes `NaN`, which `zfs create -V` then rejects | `zfs.GenerateZvolSize` returns an error naming the block size | A clear error at the source; no valid configuration changes. |
+| `pathIsMounted` (`src/utils/mount.js`) throws `TypeError: err.stderr.contains is not a function` when `findmnt` exits 32 with "No such file or directory" | `mounter.PathIsMounted` returns false for that case | Upstream's intent (the check exists, but calls a method JavaScript strings do not have); a missing mount point is not mounted. |
