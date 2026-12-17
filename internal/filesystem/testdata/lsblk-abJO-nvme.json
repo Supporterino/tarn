@@ -1,0 +1,5 @@
+{
+   "blockdevices": [
+      {"name":"nvme0n1", "kname":"nvme0n1", "path":"/dev/nvme0n1", "maj:min":"259:0", "fsavail":null, "fssize":null, "fstype":"xfs", "fsused":null, "fsuse%":null, "fsroots":[null], "fsver":"5", "mountpoint":null, "mountpoints":[null], "label":null, "uuid":"b7e6d5c4-a3b2-4190-8f7e-6d5c4b3a2910", "ptuuid":null, "pttype":null, "parttype":null, "parttypename":null, "partlabel":null, "partuuid":null, "partflags":null, "ra":128, "ro":false, "rm":false, "hotplug":false, "model":"Linux", "serial":"d9e8f7a6b5c4d3e2", "size":10737418240, "state":null, "owner":"root", "group":"disk", "mode":"brw-rw----", "alignment":0, "min-io":512, "opt-io":0, "phy-sec":512, "log-sec":512, "rota":false, "sched":"none", "rq-size":1023, "type":"disk", "disc-aln":0, "disc-gran":512, "disc-max":2199023255040, "disc-zero":false, "wsame":0, "wwn":"nvme.0000-64396538663761366235633464336532-4c696e7578-00000001", "rand":false, "pkname":null, "hctl":null, "tran":"nvme", "subsystems":"block:nvme:pci", "rev":null, "vendor":null, "zoned":"none", "dax":false}
+   ]
+}

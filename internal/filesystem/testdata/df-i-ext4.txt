@@ -1,0 +1,2 @@
+Filesystem      Inodes IUsed  IFree IUse% Mounted on
+/dev/loop0       65536    11  65525    1% /mnt/v

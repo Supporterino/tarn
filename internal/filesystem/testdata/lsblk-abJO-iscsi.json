@@ -1,0 +1,5 @@
+{
+   "blockdevices": [
+      {"name":"sdc", "kname":"sdc", "path":"/dev/sdc", "maj:min":"8:32", "fsavail":null, "fssize":null, "fstype":"ext4", "fsused":null, "fsuse%":null, "fsroots":[null], "fsver":"1.0", "mountpoint":null, "mountpoints":[null], "label":null, "uuid":"4c3b2a19-0807-4f6e-9d5c-4b3a29180716", "ptuuid":null, "pttype":null, "parttype":null, "parttypename":null, "partlabel":null, "partuuid":null, "partflags":null, "ra":128, "ro":false, "rm":false, "hotplug":false, "model":"Storage", "serial":"e2a7d4b19c3f", "size":5368709120, "state":null, "owner":"root", "group":"disk", "mode":"brw-rw----", "alignment":0, "min-io":16384, "opt-io":1048576, "phy-sec":16384, "log-sec":512, "rota":false, "sched":"mq-deadline", "rq-size":64, "type":"disk", "disc-aln":0, "disc-gran":16384, "disc-max":4294966784, "disc-zero":false, "wsame":0, "wwn":"0x6589cfc00000008a1f3c2d4b7e9a0c11", "rand":false, "pkname":null, "hctl":"6:0:0:0", "tran":"iscsi", "subsystems":"block:scsi:iscsi", "rev":"0123", "vendor":"TrueNAS", "zoned":"none", "dax":false}
+   ]
+}

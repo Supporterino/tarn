@@ -1,0 +1,5 @@
+DEVNAME=/dev/loop0
+UUID=4d5e6f70-8192-4a3b-b4c5-d6e7f8091a2b
+BLOCK_SIZE=4096
+TYPE=ext4
+USAGE=filesystem
