@@ -224,7 +224,7 @@ func TestNodePublishVolumeIdempotency(t *testing.T) {
 	})
 }
 
-func TestNodePublishVolumeFileAttachers(t *testing.T) { // scenario: Publish for file attachers
+func TestNodePublishVolumeFileAttachers(t *testing.T) { // scenario: Publish for file attachers; scenario: Publish each file attacher
 	for _, name := range []string{"nfs", "smb", "lustre", "hostpath"} {
 		t.Run(name, func(t *testing.T) {
 			const staging = "/stage/v1"

@@ -139,7 +139,7 @@ func TestNodeGetVolumeStatsMount(t *testing.T) { // scenario: Volume stats for m
 		{"NFS usage with inodes",
 			ok("Filesystem Inodes IUsed IFree IUse% Mounted on\n" + src + " 50 10 40 20% " + vp + "\n"),
 			[]*csi.VolumeUsage{bytes, {Available: 40, Total: 50, Used: 10, Unit: csi.VolumeUsage_INODES}}, false},
-		{"inode failure", exit(1, "df: error"), []*csi.VolumeUsage{bytes}, true},
+		{"inode failure", exit(1, "df: error"), []*csi.VolumeUsage{bytes}, true}, // scenario: Inode failure
 		{"zero inodes", ok("Filesystem Inodes IUsed IFree IUse% Mounted on\n" + src + " - - - - " + vp + "\n"),
 			[]*csi.VolumeUsage{bytes}, false},
 	}
@@ -193,7 +193,7 @@ func TestNodeGetVolumeStatsCondition(t *testing.T) { // scenario: Volume stats v
 	}
 }
 
-func TestNodeGetVolumeStatsNotMounted(t *testing.T) { // scenario: Volume stats for mounts
+func TestNodeGetVolumeStatsNotMounted(t *testing.T) { // scenario: Volume stats for mounts; scenario: Not mounted
 	const vp = "/v/mount"
 	s, h := statsService(t, "", "1.5.0")
 	h.Fake.Expect(
@@ -208,7 +208,7 @@ func TestNodeGetVolumeStatsNotMounted(t *testing.T) { // scenario: Volume stats 
 }
 
 func TestNodeGetVolumeStatsBlock(t *testing.T) { // scenario: Volume stats for block
-	t.Run("staged block volume", func(t *testing.T) {
+	t.Run("staged block volume", func(t *testing.T) { // scenario: Staged block volume
 		vp := t.TempDir()
 		bp := filepath.Join(vp, "block_device")
 		if err := os.WriteFile(bp, nil, 0o600); err != nil {

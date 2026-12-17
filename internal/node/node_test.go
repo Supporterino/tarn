@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 
@@ -123,5 +124,22 @@ func TestNodeGetInfoDelegatesToBase(t *testing.T) { // scenario: Identity of nod
 	}
 	if got.GetNodeId() != "node-7" {
 		t.Errorf("NodeGetInfo() node id = %q, want node-7", got.GetNodeId())
+	}
+}
+
+// TestRootOnlyTestsAreBehindBuildTag keeps `go test -race ./internal/node/...` runnable on macOS
+// without root, network or real tools (docs/testing.md layers 1 and 4): the one test that runs
+// real host tools is behind the integration and linux build tags, and the unit-test host is
+// backed by a command.Fake rather than a real runner.
+func TestRootOnlyTestsAreBehindBuildTag(t *testing.T) { // scenario: Darwin gate
+	src, err := os.ReadFile("integration_linux_test.go")
+	if err != nil {
+		t.Fatalf("ReadFile(integration_linux_test.go) error = %v, want nil", err)
+	}
+	if first, _, _ := strings.Cut(string(src), "\n"); first != "//go:build integration && linux" {
+		t.Errorf("integration_linux_test.go first line = %q, want the integration && linux build constraint", first)
+	}
+	if h := newHost(t); h.Fake == nil {
+		t.Error("newHost() has no command.Fake, want unit tests to run no real tools")
 	}
 }

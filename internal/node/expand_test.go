@@ -107,7 +107,7 @@ func TestNodeExpandVolumeValidation(t *testing.T) { // scenario: Expand validati
 	}
 }
 
-func TestNodeExpandVolumeNotMounted(t *testing.T) { // scenario: Expand validation and device lookup
+func TestNodeExpandVolumeNotMounted(t *testing.T) { // scenario: Expand validation and device lookup; scenario: Not mounted
 	const vp = "/v/mount"
 	h := newHost(t)
 	h.Fake.Expect(

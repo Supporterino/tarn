@@ -96,7 +96,7 @@ func TestNodeUnstageVolumeValidation(t *testing.T) { // scenario: Unstage argume
 }
 
 func TestNodeUnstageVolumeNFS(t *testing.T) {
-	t.Run("Mounted nfs staging is not block", func(t *testing.T) { // scenario: Unstage detection, Unstage unmount and cleanup
+	t.Run("Mounted nfs staging is not block", func(t *testing.T) { // scenario: Unstage detection, NFS staging is not block, Mounted nfs staging, Unstage unmount and cleanup
 		dir, bp := stagingDir(t)
 		h := newHost(t)
 		h.Fake.Expect(
