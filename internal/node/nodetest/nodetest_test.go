@@ -326,3 +326,71 @@ func TestConcurrentMountUmount(t *testing.T) {
 		t.Errorf("Mounts() after parallel Mount/Umount = %v, want empty", got)
 	}
 }
+
+func TestBlockAdaptersInert(t *testing.T) { // scenario: nodetest defaults
+	ctx := context.Background()
+	h, _ := newHost(t, Usage{})
+	if n, err := h.GetBlockDevicePartitionCount(ctx, "/dev/sdb"); n != 0 || err != nil {
+		t.Errorf("GetBlockDevicePartitionCount = %v, %v, want 0, nil", n, err)
+	}
+	if ok, err := h.DeviceIsIscsi(ctx, "/dev/sdb"); ok || err != nil {
+		t.Errorf("DeviceIsIscsi = %v, %v, want false, nil", ok, err)
+	}
+	if s, err := h.GetAllDeviceMapperSlaveDevices(ctx); len(s) != 0 || err != nil {
+		t.Errorf("GetAllDeviceMapperSlaveDevices = %v, %v, want empty, nil", s, err)
+	}
+	if s, err := h.GetDeviceHolders(ctx, "/dev/sdb"); len(s) != 0 || err != nil {
+		t.Errorf("GetDeviceHolders = %v, %v, want empty, nil", s, err)
+	}
+	if p, err := h.Realpath(ctx, "/dev/sdb"); p != "/dev/sdb" || err != nil {
+		t.Errorf("Realpath = %q, %v, want /dev/sdb, nil", p, err)
+	}
+	if s, err := h.GetBlockDeviceLastPartition(ctx, "/dev/sdb"); s != "" || err != nil {
+		t.Errorf("GetBlockDeviceLastPartition = %q, %v", s, err)
+	}
+	if s, err := h.GetBlockDeviceLargestPartition(ctx, "/dev/sdb"); s != "" || err != nil {
+		t.Errorf("GetBlockDeviceLargestPartition = %q, %v", s, err)
+	}
+	if s, err := h.GetDeviceMapperDeviceFromSlaves(ctx, []string{"/dev/sdb"}, true); s != "" || err != nil {
+		t.Errorf("GetDeviceMapperDeviceFromSlaves = %q, %v", s, err)
+	}
+	if _, err := h.GetBlockDeviceParent(ctx, "/dev/sdb"); err == nil {
+		t.Error("GetBlockDeviceParent = nil error")
+	}
+	for name, err := range map[string]error{
+		"FormatDevice":           h.FormatDevice(ctx, "/dev/sdb", "ext4", nil),
+		"CheckFilesystem":        h.CheckFilesystem(ctx, "/dev/sdb", "ext4", nil, nil),
+		"PartitionDeviceWindows": h.PartitionDeviceWindows(ctx, "/dev/sdb"),
+		"ExpandPartition":        h.ExpandPartition(ctx, "/dev/sdb"),
+	} {
+		if err != nil {
+			t.Errorf("%s = %v, want nil", name, err)
+		}
+	}
+}
+
+func TestListMountsAndDeviceIsMounted(t *testing.T) { // scenario: nodetest mount table
+	ctx := context.Background()
+	h, root := newHost(t, Usage{})
+	tgt := filepath.Join(root, "stage")
+	mkdir(t, h, tgt)
+	if got, err := h.ListMounts(ctx); err != nil || len(got) != 0 {
+		t.Errorf("ListMounts(empty) = %v, %v, want empty, nil", got, err)
+	}
+	if err := h.Mount(ctx, "/dev/sdx", tgt, []string{"-t", "ext4", "-o", "noatime,ro"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := h.ListMounts(ctx)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("ListMounts() = %v, %v, want one mount", got, err)
+	}
+	if m := got[0]; m.Source != "/dev/sdx" || m.Target != tgt || m.FsType != "ext4" || m.Options != "noatime,ro" {
+		t.Errorf("ListMounts()[0] = %+v", m)
+	}
+	if ok, err := h.DeviceIsMounted(ctx, "/dev/sdx"); !ok || err != nil {
+		t.Errorf("DeviceIsMounted(/dev/sdx) = %v, %v, want true, nil", ok, err)
+	}
+	if ok, err := h.DeviceIsMounted(ctx, "/dev/sdy"); ok || err != nil {
+		t.Errorf("DeviceIsMounted(/dev/sdy) = %v, %v, want false, nil", ok, err)
+	}
+}

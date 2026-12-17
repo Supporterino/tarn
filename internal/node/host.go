@@ -19,6 +19,8 @@ type Mounter interface {
 	BindMount(ctx context.Context, source, target string, opts []string) error
 	Umount(ctx context.Context, target string, opts []string) error
 	UmountWithFallback(ctx context.Context, target string) error
+	DeviceIsMounted(ctx context.Context, device string) (bool, error)
+	ListMounts(ctx context.Context) ([]mounter.MountDetails, error)
 }
 
 var _ Mounter = (*mounter.Mounter)(nil)
@@ -43,10 +45,25 @@ type Filesystem interface {
 	RescanDevice(ctx context.Context, dev string) error
 	ExpandFilesystem(ctx context.Context, dev, fsType string, opts []string) error
 	GetInodeInfo(ctx context.Context, path string) (filesystem.InodeInfo, error)
+	Realpath(ctx context.Context, path string) (string, error)
+	FormatDevice(ctx context.Context, device, fsType string, opts []string) error
+	CheckFilesystem(ctx context.Context, device, fsType string, opts, fsOpts []string) error
+	GetBlockDevicePartitionCount(ctx context.Context, device string) (int, error)
+	GetBlockDeviceLastPartition(ctx context.Context, device string) (string, error)
+	GetBlockDeviceLargestPartition(ctx context.Context, device string) (string, error)
+	PartitionDeviceWindows(ctx context.Context, device string) error
+	ExpandPartition(ctx context.Context, device string) error
+	GetAllDeviceMapperSlaveDevices(ctx context.Context) ([]string, error)
+	GetDeviceMapperDeviceFromSlaves(ctx context.Context, slaves []string, matchAll bool) (string, error)
+	DeviceIsIscsi(ctx context.Context, device string) (bool, error)
+	GetBlockDeviceParent(ctx context.Context, device string) (filesystem.BlockDevice, error)
+	GetDeviceHolders(ctx context.Context, device string) ([]string, error)
 }
 
 // hostFilesystem adds the in-process path checks to a [filesystem.Filesystem].
 type hostFilesystem struct{ *filesystem.Filesystem }
+
+var _ Filesystem = hostFilesystem{}
 
 // HostFilesystem adapts f to [Filesystem]: PathExists is [filesystem.PathExists], IsDir uses
 // os.Lstat and every other method is f's.

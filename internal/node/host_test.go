@@ -4,14 +4,20 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"testing/fstest"
 
 	"github.com/Supporterino/tarn/internal/command"
+	"github.com/Supporterino/tarn/internal/filesystem"
 	"github.com/Supporterino/tarn/internal/mounter"
 )
 
 // scenario: Compile-time conformance
 var _ Mounter = (*mounter.Mounter)(nil)
+
+// scenario: Filesystem adapters compile
+var _ Filesystem = hostFilesystem{}
 
 func TestHostFilesystemIsDir(t *testing.T) { // scenario: IsDir on a file and a directory
 	dir := t.TempDir()
@@ -79,5 +85,16 @@ func TestHostFilesystemForwards(t *testing.T) { // scenario: Host adapters forwa
 	// host:share is not a path, so no command runs (the strict Fake would fail on one).
 	if got, err := h.FS.IsBlockDevice(ctx, "10.0.0.1:/export"); err != nil || got {
 		t.Errorf("IsBlockDevice(host:share) = %v, %v, want false, nil", got, err)
+	}
+}
+
+func TestHostFilesystemForwardsGetDeviceHolders(t *testing.T) { // scenario: Host adapters forward to the wrapped Filesystem
+	h := newHost(t, func(o *filesystem.Options) {
+		o.Sys = fstest.MapFS{"block/dm-0/holders/dm-1": &fstest.MapFile{Mode: os.ModeDir}}
+	})
+	h.Fake.Expect(command.Expectation{Argv: []string{"realpath", "/dev/dm-0"}, Result: command.Result{Stdout: []byte("/dev/dm-0\n")}})
+	got, err := h.FS.GetDeviceHolders(context.Background(), "/dev/dm-0")
+	if want := []string{"/dev/dm-1"}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("GetDeviceHolders(/dev/dm-0) = %v, %v, want %v, nil", got, err, want)
 	}
 }

@@ -145,6 +145,23 @@ func (h *Host) GetMountDetails(_ context.Context, path string, _, _ []string) (m
 	}, nil
 }
 
+// DeviceIsMounted reports whether any mount has device as its source.
+func (h *Host) DeviceIsMounted(_ context.Context, device string) (bool, error) {
+	return slices.ContainsFunc(h.Mounts(), func(m Mount) bool { return m.Source == device }), nil
+}
+
+// ListMounts returns every mount, sorted by target.
+func (h *Host) ListMounts(context.Context) ([]mounter.MountDetails, error) {
+	ms := h.Mounts()
+	out := make([]mounter.MountDetails, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, mounter.MountDetails{
+			Source: m.Source, Target: m.Target, FsType: m.FsType, Options: strings.Join(m.Options, ","),
+		})
+	}
+	return out, nil
+}
+
 // GetMountPointDevice returns the source of the mount at path.
 func (h *Host) GetMountPointDevice(_ context.Context, path string) (string, error) {
 	m, ok := h.Mounted(path)
@@ -319,6 +336,53 @@ func (h *Host) RescanDevice(context.Context, string) error { return nil }
 
 // ExpandFilesystem does nothing.
 func (h *Host) ExpandFilesystem(context.Context, string, string, []string) error { return nil }
+
+// Realpath returns path unchanged.
+func (h *Host) Realpath(_ context.Context, path string) (string, error) { return path, nil }
+
+// FormatDevice does nothing.
+func (h *Host) FormatDevice(context.Context, string, string, []string) error { return nil }
+
+// CheckFilesystem does nothing.
+func (h *Host) CheckFilesystem(context.Context, string, string, []string, []string) error {
+	return nil
+}
+
+// GetBlockDevicePartitionCount returns 0: the host has no partitions.
+func (h *Host) GetBlockDevicePartitionCount(context.Context, string) (int, error) { return 0, nil }
+
+// GetBlockDeviceLastPartition returns no partition.
+func (h *Host) GetBlockDeviceLastPartition(context.Context, string) (string, error) { return "", nil }
+
+// GetBlockDeviceLargestPartition returns no partition.
+func (h *Host) GetBlockDeviceLargestPartition(context.Context, string) (string, error) {
+	return "", nil
+}
+
+// PartitionDeviceWindows does nothing.
+func (h *Host) PartitionDeviceWindows(context.Context, string) error { return nil }
+
+// ExpandPartition does nothing.
+func (h *Host) ExpandPartition(context.Context, string) error { return nil }
+
+// GetAllDeviceMapperSlaveDevices returns no devices.
+func (h *Host) GetAllDeviceMapperSlaveDevices(context.Context) ([]string, error) { return nil, nil }
+
+// GetDeviceMapperDeviceFromSlaves returns no device.
+func (h *Host) GetDeviceMapperDeviceFromSlaves(context.Context, []string, bool) (string, error) {
+	return "", nil
+}
+
+// DeviceIsIscsi is always false.
+func (h *Host) DeviceIsIscsi(context.Context, string) (bool, error) { return false, nil }
+
+// GetBlockDeviceParent always fails: the host has no block devices.
+func (h *Host) GetBlockDeviceParent(context.Context, string) (filesystem.BlockDevice, error) {
+	return filesystem.BlockDevice{}, errNoBlockDevices
+}
+
+// GetDeviceHolders returns no holders.
+func (h *Host) GetDeviceHolders(context.Context, string) ([]string, error) { return nil, nil }
 
 // GetInodeInfo returns the configured inode numbers.
 func (h *Host) GetInodeInfo(_ context.Context, path string) (filesystem.InodeInfo, error) {
