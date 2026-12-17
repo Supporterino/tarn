@@ -64,7 +64,7 @@
   "logs": { "retentionDays": 14, "redact": true },
   // Per-change records. "local" keeps them in .factory/; "git" commits them under
   // factory-records/ so reports, approvals and usage survive a machine switch.
-  "artifacts": { "mode": "git", "reports": true, "approvals": true, "usage": true },
+  "artifacts": { "mode": "local", "reports": true, "approvals": true, "usage": true },
   "graph": { "exclude": ["**/node_modules/**","**/vendor/**","**/target/**","**/dist/**","**/build/**","**/coverage/**","**/.next/**","**/__pycache__/**","**/.venv/**",".factory/**","factory-records/**","graphify-out/**"] },
   // Agent shells and gates run in an OS sandbox where available ("auto"; macOS sandbox-exec).
   "security": { "sandbox": "off" },

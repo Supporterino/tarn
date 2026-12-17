@@ -49,7 +49,7 @@ The settings this repository runs with, and why:
 | `workflow.clarifyRounds` | `5` | porting raises many "what does upstream do here" questions |
 | `workflow.reviewRounds` | `10` (the maximum) | keep re-reviewing after each fix round until a pass is clean |
 | `workflow.rewords` | `true` | the architect may apply spec findings while a change runs |
-| `artifacts.mode` | `git` | reports, approvals and token usage are committed under `factory-records/` (public in this repo) |
+| `artifacts.mode` | `local` | reports, approvals and token usage stay in the gitignored `.factory/` and are not published |
 | `security.sandbox` | `off` | agent shells and gates run without the macOS sandbox; the shell parser, plugin, audit and git guards still apply |
 | `runtime.turnTimeoutMinutes` | `180` | long agent turns on large upstream files |
 | `parallel.maxAgents` / `maxGateProcesses` | `6` / `3` | more parallel tasks and gate runs |
@@ -57,7 +57,7 @@ The settings this repository runs with, and why:
 ```bash
 git rm opencode.json   # init copied its instructions into factory.config.jsonc and .opencode/opencode.jsonc
 git commit -am "chore(factory): use profile gates, two review rounds"
-loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, all models available, records: git
+loomwright doctor      # expect: 4 gates from (profile), 4 instruction paths, all models available, records: local
 git push               # Loomwright never pushes
 ```
 
