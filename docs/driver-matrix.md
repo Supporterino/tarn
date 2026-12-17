@@ -33,7 +33,7 @@ Shared building blocks:
 | `src/utils/zfs.js` | `internal/clients/zfs` | 05 |
 | `src/utils/mount.js`, `src/utils/filesystem.js` | `internal/mounter`, `internal/filesystem` | 06 |
 | `src/driver/index.js` (Node RPCs) | `internal/node` | 07, 08, 09 |
-| `src/utils/iscsi.js` | `internal/iscsi` | 08 |
+| `src/utils/iscsi.js` | `internal/iscsi` (ported) | 08 |
 | `src/utils/nvmeof.js` | `internal/nvmeof` | 09 |
 | `src/driver/controller-zfs/index.js` | `internal/driver/zfs` | 10 |
 | `src/utils/restic.js`, `src/utils/kopia.js` | `internal/clients/restic`, `internal/clients/kopia` | 19 |
