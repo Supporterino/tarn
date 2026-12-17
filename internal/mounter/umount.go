@@ -10,11 +10,11 @@ import (
 	"github.com/Supporterino/tarn/internal/command"
 )
 
-// UmountForceArgs are the extra umount options of a forced unmount. It is the only package-level
-// slice of the package: never write to it, always append into a fresh slice.
+// UmountForceArgs returns the extra umount options of a forced unmount. Every call returns a new
+// slice, so callers may modify the result.
 //
 // Ported from src/driver/index.js umount_force_extra_args.
-var UmountForceArgs = []string{"--force", "--lazy"}
+func UmountForceArgs() []string { return []string{"--force", "--lazy"} }
 
 // umountExitNotMounted is the util-linux exit code upstream treats as success.
 const umountExitNotMounted = 32
@@ -57,7 +57,7 @@ func (m *Mounter) UmountWithFallback(ctx context.Context, target string) error {
 		return err
 	}
 	m.logger.Warn("detected stale nfs filesystem, attempting to force unmount: " + target)
-	return m.Umount(ctx, target, UmountForceArgs)
+	return m.Umount(ctx, target, UmountForceArgs())
 }
 
 // umountRetry is the busy-retry loop of UmountWithFallback.

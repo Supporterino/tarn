@@ -37,11 +37,18 @@ func TestUmount(t *testing.T) {
 	t.Run("forced argv", func(t *testing.T) { // scenario: Forced unmount argv
 		m, fake, _ := newRecordingMounter(t)
 		fake.Expect(command.Expectation{Argv: []string{"umount", "--force", "--lazy", "/stage"}})
-		if err := m.Umount(ctx, "/stage", UmountForceArgs); err != nil {
+		if err := m.Umount(ctx, "/stage", UmountForceArgs()); err != nil {
 			t.Errorf("Umount() error = %v, want nil", err)
 		}
-		if diff := cmp.Diff([]string{"--force", "--lazy"}, UmountForceArgs); diff != "" {
+		if diff := cmp.Diff([]string{"--force", "--lazy"}, UmountForceArgs()); diff != "" {
 			t.Errorf("UmountForceArgs changed (-want +got):\n%s", diff)
+		}
+	})
+	t.Run("force args are not shared", func(t *testing.T) { // scenario: Force args are not shared
+		a := UmountForceArgs()
+		a[0] = "-x"
+		if diff := cmp.Diff([]string{"--force", "--lazy"}, UmountForceArgs()); diff != "" {
+			t.Errorf("UmountForceArgs() after caller write (-want +got):\n%s", diff)
 		}
 	})
 	t.Run("other failure", func(t *testing.T) { // scenario: Other failure
