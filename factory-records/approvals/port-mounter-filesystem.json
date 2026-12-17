@@ -1,0 +1,15 @@
+{
+  "changeId": "port-mounter-filesystem",
+  "approver": "lars@roth-kl.de",
+  "specCommit": "22dc0c3ce736d67b093ae86e88311a7f94c8f0b7",
+  "hash": "770d5f63c3c61cf81f479f157e046c6874784783df1f916d41cddf74193439a2",
+  "approvedAt": "2026-12-17T11:02:35.200Z",
+  "history": [
+    {
+      "hash": "e16f02511a93d933778a9e3b244ca6bc0d3d8e1bb57ab136aab4e333e699a1d2",
+      "specCommit": "c1cf73390f3add24ad803e6e63c9fcf83988f77b",
+      "at": "2026-12-17T10:38:26.089Z",
+      "reason": "reword: review findings applied"
+    }
+  ]
+}
