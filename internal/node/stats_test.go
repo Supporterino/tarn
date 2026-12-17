@@ -161,7 +161,7 @@ func TestNodeGetVolumeStatsMount(t *testing.T) { // scenario: Volume stats for m
 	}
 }
 
-func TestNodeGetVolumeStatsCondition(t *testing.T) { // scenario: Volume stats validation and condition
+func TestNodeGetVolumeStatsCondition(t *testing.T) { // scenario: Volume stats validation and condition; scenario: No volume condition
 	// CSI spec v1.14.0 has no VolumeCondition and base rejects VOLUME_CONDITION in the config, so
 	// the response never carries one; the unknown fields prove no field 2 is sent.
 	const vp = "/v/mount"

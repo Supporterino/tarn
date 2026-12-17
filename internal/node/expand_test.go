@@ -125,7 +125,7 @@ func TestNodeExpandVolumeNonBlock(t *testing.T) { // scenario: Expand of non-blo
 	const vp = "/v/mount"
 	const src = "10.0.0.1:/export/v1"
 	size := findmntExtra(vp, []string{"size"}, mountSizes(src, vp, "nfs", `"size":2147483648`))
-	t.Run("blkid strategy on nfs", func(t *testing.T) {
+	t.Run("blkid strategy on nfs", func(t *testing.T) { // scenario: Detection strategy blkid on nfs
 		h := newHost(t, func(o *filesystem.Options) { o.DetectionStrategy = "blkid" })
 		h.Fake.Expect(slices.Concat(
 			bindChecksMount(vp, src, "nfs"),
@@ -186,6 +186,7 @@ func TestNodeExpandVolumeFilesystems(t *testing.T) { // scenario: Expand of bloc
 		wantMsg   string
 		grows     string // the program expected to run, "" for none
 	}{
+		// scenario: ext4 hostpath on a disk
 		{name: "ext4 on a disk", fstype: "ext4", blkidType: "ext4",
 			after: []command.Expectation{{Argv: []string{"resize2fs", dev}}}, grows: "resize2fs"},
 		{name: "xfs grows the mount path", fstype: "xfs", blkidType: "xfs",
@@ -194,6 +195,7 @@ func TestNodeExpandVolumeFilesystems(t *testing.T) { // scenario: Expand of bloc
 				{Argv: []string{"xfs_growfs", vp}},
 			}, grows: "xfs_growfs"},
 		{name: "vfat is a no-op", fstype: "vfat", blkidType: "vfat"},
+		// scenario: Unsupported filesystem
 		{name: "unsupported filesystem", fstype: "zfs_member", blkidType: "zfs_member",
 			wantCode: codes.FailedPrecondition, wantMsg: "unsupported/unknown filesystem zfs_member"},
 	}
@@ -233,7 +235,7 @@ func TestNodeExpandVolumeFilesystems(t *testing.T) { // scenario: Expand of bloc
 	}
 }
 
-func TestNodeExpandVolumeBlockAccess(t *testing.T) { // scenario: Expand capacity of unformatted or block volumes
+func TestNodeExpandVolumeBlockAccess(t *testing.T) { // scenario: Expand capacity of unformatted or block volumes; scenario: Block access
 	const vp = "/v/mount"
 	synctest.Test(t, func(t *testing.T) {
 		h := newHost(t)

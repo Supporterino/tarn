@@ -38,7 +38,7 @@ func TestRetry(t *testing.T) { // scenario: Retry helper
 			}
 		})
 	})
-	t.Run("non matching error runs once", func(t *testing.T) {
+	t.Run("non matching error runs once", func(t *testing.T) { // scenario: Non-matching error
 		synctest.Test(t, func(t *testing.T) {
 			other := &command.ExitError{Result: exit(1, "no such file")}
 			calls := 0
@@ -103,7 +103,7 @@ func TestRetry(t *testing.T) { // scenario: Retry helper
 			}
 		})
 	})
-	t.Run("cancelled during the wait", func(t *testing.T) {
+	t.Run("cancelled during the wait", func(t *testing.T) { // scenario: Cancelled wait
 		synctest.Test(t, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
