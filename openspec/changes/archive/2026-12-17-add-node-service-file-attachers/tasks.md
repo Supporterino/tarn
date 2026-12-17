@@ -1,0 +1,42 @@
+## 1. tarn
+
+- [x] 1.1 driver/base: read-only accessors `Config()`, `CSIVersion()` and `HasNodeCapability(name)` (resolved node RPC list, unknown names false) with table tests for configured, default (gated) and unknown capabilities (driver-base spec: Read-only accessors for the node service)
+  - repo: tarn
+  - deps: none
+  - touches: internal/driver/base/accessors.go, internal/driver/base/accessors_test.go
+- [x] 1.2 node core: `Mounter`/`Filesystem` interfaces, `HostFilesystem` adapter (PathExists, Lstat-based IsDir), `Attacher`/`StageRequest`/`StageResult`, `BlockDetacher`, `NamespaceRescanner`, `Options`/`New` validation, `Service` delegating NodeGetCapabilities/NodeGetInfo to base, `FileCapabilities()`, volume context resolution (derived fallback), stage mount flag assembly (clone, config split, normalised secrets, defaults, non-string config error, VOLUME_MOUNT_GROUP gate), the ported `GeneralUtils.retry` (synctest), shared test helpers (real mounter/filesystem over strict command.Fake, captured slog handler); doc.go status line removed (node-service spec: Service construction, Host adapters, Identity of node RPCs delegated to base, File driver capability defaults, Volume context resolution, Stage mount flag assembly, Stage mount flag config type, Volume mount group, Retry helper, No unsupported OS branches)
+  - repo: tarn
+  - deps: 1.1
+  - touches: internal/node/doc.go, internal/node/node.go, internal/node/node_test.go, internal/node/host.go, internal/node/host_test.go, internal/node/attacher.go, internal/node/capabilities.go, internal/node/capabilities_test.go, internal/node/context.go, internal/node/context_test.go, internal/node/flags.go, internal/node/flags_test.go, internal/node/retry.go, internal/node/retry_test.go, internal/node/helpers_test.go
+- [x] 1.3 node: `FileAttachers()` with the nfs, smb (device, cifs, guest, gid, block without crash), lustre and hostpath (bind, Done) attachers, and NodeStageVolume (validation, assertion incl. node-manual, mkdir -p -m 0750 before lookup, unknown attach driver, mount access with idempotency findmnt, fs-type flags, block access via block_device bind); argv tests on command.Fake for every attacher × mount/block, idempotent repeats, secrets argv + no secret in captured logs, `undefined` for missing context keys (node-service spec: Stage argument validation, Stage capability assertion, Staging directory, Stage mount access, Stage fs-type mount flags, Stage block access, Secrets never logged; node-file-attachers spec: all requirements except Publish for file attachers)
+  - repo: tarn
+  - deps: 1.2
+  - touches: internal/node/attach_nfs.go, internal/node/attach_smb.go, internal/node/attach_lustre.go, internal/node/attach_hostpath.go, internal/node/attachers_test.go, internal/node/stage.go, internal/node/stage_test.go
+- [x] 1.4 node: NodeUnstageVolume (validation, block_device/staging detection, findmnt-timeout stale force unmount with warn line, UmountWithFallback, rm block_device and rmdir staging with 30 busy retries, BlockDetacher dispatch by tran with device-mapper slaves only when detachers exist); command.Fake and synctest tests incl. already-gone paths and a fake detacher (node-service spec: Unstage argument validation, Unstage detection, Unstage stale mount, Unstage unmount and cleanup, Unstage block detach hook)
+  - repo: tarn
+  - deps: 1.2
+  - touches: internal/node/unstage.go, internal/node/unstage_test.go
+- [x] 1.5 node: NodePublishVolume (validation, registered-name check, target dir/file preparation, staging mounted check, bind with BindMountFlags and ro, idempotency and wrong-source FAILED_PRECONDITION, only staged configurations) and NodeUnpublishVolume (validation, stale force unmount, UmountWithFallback, rmdir/rm retries); command.Fake tests for mount and block, read-only, repeats and every file attacher name (node-service spec: Publish argument validation, Publish target preparation, Publish requires staging, Publish bind mount, Publish idempotency, Unpublish, Unpublish stale mount; node-file-attachers spec: Publish for file attachers)
+  - repo: tarn
+  - deps: 1.2, 1.3
+  - touches: internal/node/publish.go, internal/node/publish_test.go, internal/node/unpublish.go, internal/node/unpublish_test.go
+- [x] 1.6 node: NodeGetVolumeStats (validation, VOLUME_CONDITION gate, mount bytes + inodes with debug on failure, NOT_FOUND, block size) and NodeExpandVolume (validation, device lookup with exit-1 NOT_FOUND, non-block findmnt size, block branch: dm slaves rescan, optional NamespaceRescanner, 2 s ctx-aware wait, ext*/btrfs/xfs grow, fat no-op, unsupported FAILED_PRECONDITION, lsblk size for unformatted/block); command.Fake + synctest tests (node-service spec: Volume stats validation and condition, Volume stats for mounts, Volume stats for block, Expand validation and device lookup, Expand of non-block mounts, Expand of block-backed mounts, Expand capacity of unformatted or block volumes)
+  - repo: tarn
+  - deps: 1.2
+  - touches: internal/node/stats.go, internal/node/stats_test.go, internal/node/expand.go, internal/node/expand_test.go
+- [x] 1.7 node/nodetest: in-memory host implementing `node.Mounter` and `node.Filesystem` (mount table keyed by target with source/fstype, bind of staged paths, real directories/files under a root via os, configurable usage numbers, concurrency-safe), with its own tests and doc.go
+  - repo: tarn
+  - deps: 1.2
+  - touches: internal/node/nodetest/**
+- [x] 1.8 sanity: package test/sanity/node with a test-only driver (base.Base identity, minimal controller creating hostpath volumes in a temp dir and returning `{node_attach_driver: hostpath, path}`, node.Service over nodetest with FileAttachers) and one `sanity.Run` with Controller and Node true, focused on the Node Service specs; passes without root on macOS (node-service spec: No unsupported OS branches)
+  - repo: tarn
+  - deps: 1.3, 1.4, 1.5, 1.6, 1.7
+  - touches: test/sanity/node/**
+- [x] 1.9 node: integration test (`//go:build integration && linux`, skipped unless TARN_INTEGRATION=1 and root) for hostpath NodeStage → NodePublish (rw and ro) → NodeGetVolumeStats → NodeUnpublish → NodeUnstage on a t.TempDir source with mounter.NewHost/filesystem.NewHost, asserting mounts via findmnt and that target and staging dirs are removed
+  - repo: tarn
+  - deps: 1.3, 1.4, 1.5, 1.6
+  - touches: internal/node/integration_linux_test.go
+- [x] 1.10 docs: change file .changes/unreleased/Added-<YYYYMMDD>-<HHMMSS>.yaml (one sentence: Tarn nodes can stage, publish, report stats for and unpublish nfs, smb, lustre and hostpath volumes exactly as democratic-csi does), roadmap row 07 → done, and docs/compatibility.md intentional-difference rows for the derived volume context fallback, smb block / missing access type without TypeError, and the non-string node.mount.mount_flags error
+  - repo: tarn
+  - deps: 1.3, 1.4, 1.5, 1.6, 1.8, 1.9
+  - touches: .changes/unreleased/*.yaml, docs/roadmap.md, docs/compatibility.md
