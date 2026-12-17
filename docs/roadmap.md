@@ -17,7 +17,7 @@ contract holds, and csi-sanity passes for every driver that has a fake or real b
 | 04 | [command-runner-ssh](requests/04-command-runner-ssh.md) | 01 | `command.Runner` (local, fake), shared-connection ssh runner, sudo | done |
 | 05 | [zfs-cli-client](requests/05-zfs-cli-client.md) | 04 | `zfs`/`zpool` client (Zetabyte) and in-memory fake ZFS | done |
 | 06 | [mounter-filesystem](requests/06-mounter-filesystem.md) | 04 | mount table, bind, format, fsck, resize, stats | done |
-| 07 | [node-service-file](requests/07-node-service-file.md) | 03, 06 | Node service with `nfs`, `smb`, `lustre`, `hostpath` attachers | planned |
+| 07 | [node-service-file](requests/07-node-service-file.md) | 03, 06 | Node service with `nfs`, `smb`, `lustre`, `hostpath` attachers | done |
 | 08 | [node-iscsi](requests/08-node-iscsi.md) | 07 | `iscsiadm` wrapper, `iscsi` attacher, block access type | planned |
 | 09 | [node-nvmeof](requests/09-node-nvmeof.md) | 08 | `nvme` wrapper, host identity init, `nvmeof` attacher | planned |
 | 10 | [controller-zfs-core](requests/10-controller-zfs-core.md) | 03, 05 | shared ZFS controller (volumes, clones, snapshots, list, capacity) | planned |
