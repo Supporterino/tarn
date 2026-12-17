@@ -222,7 +222,7 @@ func TestISCSIAttacherConstruction(t *testing.T) {
 	})
 }
 
-func TestISCSIPortalList(t *testing.T) { // scenario: Portal list
+func TestISCSIPortalList(t *testing.T) { // scenario: Portal list; scenario: Portal and portals merged
 	tests := []struct {
 		name string
 		vc   map[string]string

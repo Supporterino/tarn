@@ -27,7 +27,8 @@ const iscsiNoSessionsExit = 21
 
 // TestIntegrationISCSILoopback stages an ext4 volume from a loopback iSCSI target with the real
 // [Service] and host tools, writes and reads a file, unstages it and asserts that no iSCSI
-// session remains (iscsiadm -m session exits 21). scenario: iSCSI integration test.
+// session remains (iscsiadm -m session exits 21). scenario: iSCSI integration test;
+// scenario: Loopback round trip; scenario: Skipped by default (it skips without TARN_INTEGRATION=1).
 //
 // It needs root, TARN_INTEGRATION=1, targetcli (with the kernel LIO modules), iscsid, udev
 // (/dev/disk/by-path) and the mount and ext4 tools, and it skips when one is missing or when the

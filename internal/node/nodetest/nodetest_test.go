@@ -10,6 +10,13 @@ import (
 	"testing"
 
 	"github.com/Supporterino/tarn/internal/command"
+	"github.com/Supporterino/tarn/internal/node"
+)
+
+// scenario: Filesystem adapters compile; scenario: Mounter adapters compile.
+var (
+	_ node.Filesystem = (*Host)(nil)
+	_ node.Mounter    = (*Host)(nil)
 )
 
 func newHost(t *testing.T, u Usage) (*Host, string) {
@@ -327,7 +334,7 @@ func TestConcurrentMountUmount(t *testing.T) {
 	}
 }
 
-func TestBlockAdaptersInert(t *testing.T) { // scenario: nodetest defaults
+func TestBlockAdaptersInert(t *testing.T) { // scenario: nodetest defaults; scenario: nodetest has no partitions; scenario: nodetest has no dm devices or holders
 	ctx := context.Background()
 	h, _ := newHost(t, Usage{})
 	if n, err := h.GetBlockDevicePartitionCount(ctx, "/dev/sdb"); n != 0 || err != nil {

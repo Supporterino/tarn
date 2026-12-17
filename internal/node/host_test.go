@@ -13,7 +13,7 @@ import (
 	"github.com/Supporterino/tarn/internal/mounter"
 )
 
-// scenario: Compile-time conformance
+// scenario: Compile-time conformance; scenario: Mounter adapters compile
 var _ Mounter = (*mounter.Mounter)(nil)
 
 // scenario: Filesystem adapters compile

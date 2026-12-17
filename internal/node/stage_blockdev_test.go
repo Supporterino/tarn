@@ -153,7 +153,7 @@ func TestBlockDeviceStageFormat(t *testing.T) {
 		})
 		bdOK(t, err)
 	})
-	t.Run("Already formatted", func(t *testing.T) { // scenario: Already formatted
+	t.Run("Already formatted", func(t *testing.T) { // scenario: Already formatted; scenario: xfs grown on the path
 		_, err := bdRun(t, "", "", func(st string) []command.Expectation {
 			p := bdPlain(st)
 			p.blkidType = "xfs"
@@ -165,7 +165,7 @@ func TestBlockDeviceStageFormat(t *testing.T) {
 	})
 }
 
-func TestBlockDeviceStagePartitions(t *testing.T) { // scenario: Block-device stage fs type and partitions
+func TestBlockDeviceStagePartitions(t *testing.T) { // scenario: Block-device stage fs type and partitions; scenario: Device with a partition
 	_, err := bdRun(t, "", "", func(st string) []command.Expectation {
 		disk := bdDisk("/dev/sdb", "", bdPart(1, 10)+","+bdPart(2, 20))
 		part := `{"blockdevices":[` + bdPart(2, 20) + `]}`
@@ -193,7 +193,7 @@ func bdPlanFor(p bdPlan, dev, staging string) []command.Expectation {
 	return p.script()
 }
 
-func TestBlockDeviceStageNTFS(t *testing.T) { // scenario: Block-device stage ntfs partitioning
+func TestBlockDeviceStageNTFS(t *testing.T) { // scenario: Block-device stage ntfs partitioning; scenario: Fresh ntfs volume
 	_, err := bdRun(t, "", "ntfs", func(st string) []command.Expectation {
 		sdb := bdDisk("/dev/sdb", "", "")
 		sdb2 := bdDisk("/dev/sdb", "", bdPart(1, 16)+","+bdPart(2, 100))

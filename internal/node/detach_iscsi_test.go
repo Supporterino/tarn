@@ -181,7 +181,7 @@ func TestDetachISCSI(t *testing.T) {
 		skipped  string   // sibling named by the skip line, "" for none
 	}{
 		{
-			name:     "single LUN logout",
+			name:     "single LUN logout", // scenario: Single-LUN logout
 			sessions: []iscsi.SessionDetails{detSession(detTarget, detPortal, "sdb")},
 			want:     detLogout,
 		},
@@ -191,7 +191,7 @@ func TestDetachISCSI(t *testing.T) {
 			want:     detLogout,
 		},
 		{
-			name:     "sibling present but idle",
+			name:     "sibling present but idle", // scenario: Sibling present but idle
 			sessions: two,
 			want:     detLogout,
 		},
@@ -266,7 +266,7 @@ func TestDetachISCSI(t *testing.T) {
 			want:     detLogout,
 		},
 		{
-			name: "own dm holder excluded",
+			name: "own dm holder excluded", // scenario: Own dm device excluded
 			host: func(h *detHost) {
 				h.holders = map[string][]string{"/dev/sdb": {"/dev/dm-0"}, "/dev/sdc": {"/dev/dm-0"}}
 			},
@@ -308,7 +308,7 @@ func TestDetachISCSINotISCSI(t *testing.T) { // scenario: iSCSI detacher session
 	})
 }
 
-func TestDetachISCSINoSiblingRunsNoCheck(t *testing.T) { // scenario: Last-user logout rule
+func TestDetachISCSINoSiblingRunsNoCheck(t *testing.T) { // scenario: Last-user logout rule; scenario: No sibling (upstream path)
 	synctest.Test(t, func(t *testing.T) {
 		h := newDetHost(t)
 		detRun(t, h, []iscsi.SessionDetails{detSession(detTarget, detPortal, "sdb")}, "sdb")
@@ -337,7 +337,7 @@ func TestDetachISCSIMountTableReadOnce(t *testing.T) { // scenario: Sibling in u
 	})
 }
 
-func TestDetachISCSIMultipathTwoSessions(t *testing.T) { // scenario: iSCSI detacher session match
+func TestDetachISCSIMultipathTwoSessions(t *testing.T) { // scenario: iSCSI detacher session match; scenario: Multipath logs out every path
 	synctest.Test(t, func(t *testing.T) {
 		h := newDetHost(t)
 		sess := []iscsi.SessionDetails{
@@ -355,7 +355,7 @@ func TestDetachISCSIMultipathTwoSessions(t *testing.T) { // scenario: iSCSI deta
 	})
 }
 
-func TestDetachISCSILogoutAlwaysFails(t *testing.T) { // scenario: Logout and delete loops
+func TestDetachISCSILogoutAlwaysFails(t *testing.T) { // scenario: Logout and delete loops; scenario: Logout keeps failing
 	synctest.Test(t, func(t *testing.T) {
 		h := newDetHost(t)
 		log := newCapture()

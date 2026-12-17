@@ -16,6 +16,8 @@ import (
 	"github.com/Supporterino/tarn/internal/command"
 )
 
+// scenario: Unit suite on macOS. Every test here uses a strict command.Fake, recorded fixtures
+// and a fake LookupHost, so the package passes on darwin without network.
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
 
 // logCapture is a slog.Handler that keeps every record's message and attrs.
@@ -67,6 +69,7 @@ func exitOf(t *testing.T, err error) *command.ExitError {
 	return ee
 }
 
+// scenario: Binary name and timeout; scenario: Default timeout.
 func TestClientTimeoutAndName(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -91,6 +94,7 @@ func TestClientTimeoutAndName(t *testing.T) {
 	}
 }
 
+// scenario: Password redacted in the log line; scenario: password_in redacted.
 func TestCreateNodeDBEntryRedactsPasswords(t *testing.T) {
 	for _, tc := range []struct{ attr, secret string }{
 		{"node.session.auth.password", "s3cret"},
@@ -118,7 +122,7 @@ func TestCreateNodeDBEntryRedactsPasswords(t *testing.T) {
 	}
 }
 
-// scenario: echoed password scrubbed from the error.
+// scenario: Echoed password scrubbed (echoed password scrubbed from the error).
 func TestCreateNodeDBEntryScrubsEchoedPassword(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -141,6 +145,7 @@ func TestCreateNodeDBEntryScrubsEchoedPassword(t *testing.T) {
 	}
 }
 
+// scenario: Recorded iface list; scenario: Recorded iface detail.
 func TestListAndShowInterface(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -165,6 +170,7 @@ func TestListAndShowInterface(t *testing.T) {
 	}
 }
 
+// scenario: Recorded sessions incl. IPv6; scenario: Golden parse.
 func TestGetSessionsAndDetails(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -183,7 +189,7 @@ func TestGetSessionsAndDetails(t *testing.T) {
 	}
 }
 
-// scenario: exit 21 means no sessions.
+// scenario: No sessions (exit 21 means no sessions).
 func TestGetSessionsExit21IsEmpty(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -202,6 +208,7 @@ func TestGetSessionsExit21IsEmpty(t *testing.T) {
 	}
 }
 
+// scenario: Entry with two attributes.
 func TestCreateNodeDBEntryAttributeOrder(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	base := []string{"-m", "node", "-T", "iqn.x:v1", "-p", "10.0.0.1:3260"}
@@ -234,7 +241,7 @@ func dbFailureErr() (command.Result, error) {
 	return res, &command.ExitError{Result: res}
 }
 
-// scenario: two database failures then success.
+// scenario: Two DB failures then success (two database failures then success).
 func TestCreateNodeDBEntryRetriesDatabaseFailure(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := &timedRunner{script: func(n int) (command.Result, error) {
@@ -282,7 +289,7 @@ func TestCreateNodeDBEntryGivesUpAfterFiveAttempts(t *testing.T) {
 	})
 }
 
-// scenario: other errors are not retried.
+// scenario: Other error not retried (other errors are not retried).
 func TestCreateNodeDBEntryOtherErrorNotRetried(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -298,6 +305,7 @@ func TestCreateNodeDBEntryOtherErrorNotRetried(t *testing.T) {
 	}
 }
 
+// scenario: Delete argv.
 func TestDeleteNodeDBEntry(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(command.Expectation{Argv: argv("-m", "node", "-T", "iqn.x:v1", "-p", "10.0.0.1:3260,1", "-o", "delete")})
@@ -306,6 +314,8 @@ func TestDeleteNodeDBEntry(t *testing.T) {
 	}
 }
 
+// scenario: Hostname portal matched by address; scenario: Other IQN not matched;
+// scenario: IP portal skips lookup; scenario: Lookup failure.
 func TestGetSession(t *testing.T) {
 	const sessions = "tcp: [1] 10.0.0.1:3260,1 iqn.x:v1 (non-flash)\ntcp: [2] 10.0.0.1:3260,1 iqn.y:v2 (non-flash)\ntcp: [3] [fd00::1]:3260,1 iqn.z:v3 (non-flash)\n"
 	tests := []struct {
@@ -364,6 +374,7 @@ func TestGetSessionBadPortal(t *testing.T) {
 	}
 }
 
+// scenario: Recorded discovery.
 func TestDiscoverTargets(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(
@@ -380,6 +391,7 @@ func TestDiscoverTargets(t *testing.T) {
 	}
 }
 
+// scenario: Already logged in; scenario: Login failure.
 func TestLogin(t *testing.T) {
 	login := argv("-m", "node", "-T", "iqn.x:v1", "-p", "10.0.0.1:3260", "-l")
 	c, f := newTestClient(t, Options{})
@@ -396,6 +408,7 @@ func TestLogin(t *testing.T) {
 	}
 }
 
+// scenario: No session ignored.
 func TestLogout(t *testing.T) {
 	out := func(p string) []string { return argv("-m", "node", "-T", "iqn.x:v1", "-p", p, "-u") }
 	t.Run("no session ignored", func(t *testing.T) {
@@ -418,6 +431,7 @@ func TestLogout(t *testing.T) {
 	})
 }
 
+// scenario: Rescan argv.
 func TestRescanSession(t *testing.T) {
 	c, f := newTestClient(t, Options{})
 	f.Expect(command.Expectation{Argv: argv("-m", "session", "-r", "3", "--rescan")})
@@ -432,6 +446,7 @@ func TestRescanSession(t *testing.T) {
 	}
 }
 
+// scenario: IPv4 and IPv6 paths.
 func TestDevicePathByPortalIQNLUN(t *testing.T) {
 	tests := []struct {
 		name, portal string
