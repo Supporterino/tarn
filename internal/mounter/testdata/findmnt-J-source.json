@@ -1,0 +1,6 @@
+{
+   "filesystems": [
+      {"source": "/dev/loop0", "target": "/var/lib/kubelet/plugins/kubernetes.io/csi/example/globalmount", "fstype": "ext4", "label": "vol-data", "options": "rw,relatime"},
+      {"source": "/dev/loop0", "target": "/var/lib/kubelet/pods/0a1b2c3d/volumes/kubernetes.io~csi/pvc-1/mount", "fstype": "ext4", "label": "vol-data", "options": "rw,relatime"}
+   ]
+}

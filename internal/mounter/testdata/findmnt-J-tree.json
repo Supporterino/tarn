@@ -1,0 +1,14 @@
+{
+   "filesystems": [
+      {"source": "/dev/sda1", "target": "/", "fstype": "ext4", "label": null, "options": "rw,relatime,errors=remount-ro",
+         "children": [
+            {"source": "/dev/sdb", "target": "/mnt/v", "fstype": "xfs", "label": "data", "options": "rw,relatime,attr2,inode64,noquota",
+               "children": [
+                  {"source": "/dev/sdb", "target": "/mnt/v/bind", "fstype": "xfs", "label": "data", "options": "rw,relatime,attr2,inode64,noquota"}
+               ]
+            },
+            {"source": "tmpfs", "target": "/run", "fstype": "tmpfs", "label": null, "options": "rw,nosuid,nodev,size=1618828k,mode=755"}
+         ]
+      }
+   ]
+}
