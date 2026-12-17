@@ -77,6 +77,11 @@ func TestParseLsblk(t *testing.T) {
 			want:  []BlockDevice{{Name: "a", Size: 2048}, {Name: "b"}},
 		},
 		{
+			name:  "invalid UTF-8 in label and model is accepted",
+			input: "{\"blockdevices\":[{\"name\":\"sda\",\"label\":\"caf\xe9\",\"model\":\"\xff\",\"size\":512}]}",
+			want:  []BlockDevice{{Name: "sda", Size: 512}},
+		},
+		{
 			name:  "no devices",
 			input: `{"blockdevices":[]}`,
 		},

@@ -1,6 +1,7 @@
 package filesystem
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -99,7 +100,8 @@ func ParseLsblk(data []byte) ([]BlockDevice, error) {
 	var out struct {
 		BlockDevices []lsblkDevice `json:"blockdevices"`
 	}
-	if err := json.Unmarshal(data, &out); err != nil {
+	// lsblk -O passes label, model and serial bytes through raw; JSON.parse accepts them.
+	if err := json.Unmarshal(data, &out, jsontext.AllowInvalidUTF8(true)); err != nil {
 		return nil, fmt.Errorf("filesystem: parse lsblk output: %w", err)
 	}
 	var devs []BlockDevice
