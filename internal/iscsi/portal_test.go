@@ -31,6 +31,7 @@ func TestParsePortal(t *testing.T) {
 	}
 }
 
+// scenario: Non-numeric port. Ported from src/utils/iscsi.js parsePortal.
 func TestParsePortalErrorNamesPortal(t *testing.T) {
 	_, err := ParsePortal("san:abc")
 	if err == nil || !contains(err.Error(), `"san:abc"`) {
