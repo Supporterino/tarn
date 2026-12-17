@@ -35,6 +35,8 @@ type detHost struct {
 	mounted  map[string]bool     // device path -> mounted
 	mounts   []mounter.MountDetails
 	calls    []string
+
+	blockDeviceErr map[string]error // sibling name -> GetBlockDevice failure
 }
 
 func newDetHost(t *testing.T) *detHost {
@@ -61,6 +63,9 @@ func (h *detHost) DeviceIsIscsi(_ context.Context, dev string) (bool, error) {
 func (h *detHost) GetBlockDevice(_ context.Context, dev string) (filesystem.BlockDevice, error) {
 	h.calls = append(h.calls, "blockdevice "+dev)
 	name := strings.TrimPrefix(dev, "/dev/")
+	if err := h.blockDeviceErr[name]; err != nil {
+		return filesystem.BlockDevice{}, err
+	}
 	bd := filesystem.BlockDevice{Name: name, Type: "disk"}
 	for _, p := range h.parts[name] {
 		bd.Children = append(bd.Children, filesystem.BlockDevice{Name: p, Type: "part"})
@@ -295,6 +300,21 @@ func TestDetachISCSI(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestDetachISCSISiblingCheckFails(t *testing.T) { // scenario: Last-user logout rule
+	synctest.Test(t, func(t *testing.T) {
+		h := newDetHost(t)
+		h.blockDeviceErr = map[string]error{"Id": errors.New("lsblk: not a block device")}
+		sess := []iscsi.SessionDetails{detSession(detTarget, detPortal, "sdb", "Id")}
+		log, c := detRun(t, h, sess, "sdb")
+		if len(c.calls) != 0 {
+			t.Errorf("client calls = %v, want none (session kept)", c.calls)
+		}
+		if !log.Contains(detSkip + "Id") {
+			t.Errorf("log lacks %q: %v", detSkip+"Id", log.Records())
+		}
+	})
 }
 
 func TestDetachISCSINotISCSI(t *testing.T) { // scenario: iSCSI detacher session match

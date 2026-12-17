@@ -83,7 +83,13 @@ func (d *iscsiDetacher) Detach(ctx context.Context, dev filesystem.BlockDevice) 
 			}
 			inUse, err := chk.inUse(ctx, s)
 			if err != nil {
-				return false, fmt.Errorf("check iscsi sibling %s: %w", s, err)
+				if ctx.Err() != nil {
+					return false, fmt.Errorf("check iscsi sibling %s: %w", s, err)
+				}
+				// A sibling that is going away, or a name without a block device, must not
+				// wedge unstage; keeping the session is the safe answer.
+				d.log.Warn(fmt.Sprintf("iscsi sibling %s could not be checked, treating it as in use: %v", s, err))
+				inUse = true
 			}
 			if inUse {
 				busy = s
