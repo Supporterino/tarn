@@ -1,0 +1,8 @@
+{
+   "filesystems": [
+      {"source": "/dev/sda1", "target": "/", "fstype": "ext4"},
+      {"source": "udev", "target": "/dev", "fstype": "devtmpfs"},
+      {"source": "/dev/sdb", "target": "/var/lib/kubelet/plugins/kubernetes.io/csi/staging/v1", "fstype": "ext4"},
+      {"source": "udev[/sdc]", "target": "/stage/v2/block_device", "fstype": "devtmpfs"}
+   ]
+}
