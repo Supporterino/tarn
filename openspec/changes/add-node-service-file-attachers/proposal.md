@@ -18,7 +18,8 @@ filesystem helpers; this change ports the RPC logic on top of them.
 - Shared POSIX logic, ported as is: mount flag assembly and precedence, `VOLUME_MOUNT_GROUP`
   (`--csi-version` ≥ 1.5.0), staging directory creation, block staging via `block_device` bind,
   publish as a bind mount (`ro` when read-only), unpublish and unstage with busy retries and the
-  stale-mount force unmount, `NodeGetVolumeStats` (bytes, inodes, `VOLUME_CONDITION`) and
+  stale-mount force unmount, `NodeGetVolumeStats` (bytes and inodes; no `volume_condition`, which CSI spec v1.14.0
+  does not define) and
   `NodeExpandVolume` (early `capacity_bytes` return for non-block mounts, fs grow for
   block-backed mounts).
 - Hooks for later requests, with no implementation here: block detachers by `lsblk` `tran`
@@ -55,4 +56,5 @@ filesystem helpers; this change ports the RPC logic on top of them.
   `driver.New` still fails for every name.
 - Deliberate differences (listed in `docs/compatibility.md`): the derived volume context fallback
   for an empty Stage/Publish `volume_context`; `smb` block staging and a missing access type no
-  longer crash with a `TypeError`.
+  longer crash with a `TypeError`; `NodeGetVolumeStats` never carries `volume_condition`, because
+  the pinned CSI spec v1.14.0 has neither `VolumeCondition` nor the `VOLUME_CONDITION` capability.

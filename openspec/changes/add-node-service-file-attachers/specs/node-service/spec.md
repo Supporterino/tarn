@@ -355,15 +355,11 @@ When `PathIsMounted(<target>)` times out, Unpublish SHALL log warn
 ### Requirement: Volume stats validation and condition
 
 `NodeGetVolumeStats` SHALL return `INVALID_ARGUMENT` `missing volume_id` or `missing volume_path`.
-When `--csi-version` satisfies `>=1.3.0` and `HasNodeCapability("VOLUME_CONDITION")`, the
-response SHALL carry `volume_condition` `{abnormal: false, message: "OK"}`. Ported from
-`src/driver/index.js` `NodeGetVolumeStats` (3542–3564).
+The response SHALL never carry `volume_condition`: CSI spec v1.14.0 defines neither
+`VolumeCondition` nor `VOLUME_CONDITION`, so upstream's `{abnormal: false, message: "OK"}` (CSI
+≥ 1.3.0) cannot be sent. Ported from `src/driver/index.js` `NodeGetVolumeStats` (3542–3564).
 
-#### Scenario: Condition advertised
-- **WHEN** `--csi-version` is 1.3.0 and `service.node.capabilities.rpc` lists `VOLUME_CONDITION`
-- **THEN** a successful response has `volume_condition` abnormal false, message `OK`
-
-#### Scenario: Condition not advertised
+#### Scenario: No volume condition
 - **WHEN** the node capabilities are the file defaults
 - **THEN** the response has no `volume_condition`
 

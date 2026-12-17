@@ -86,7 +86,7 @@ resolution), `flags.go` (stage flag assembly), `retry.go`, `attacher.go` + `atta
    kept (they return false without a command for `host:share` and `//host/share`). Partitioning,
    formatting and fsck (`is_block` attachers) arrive with request 08's first block attacher.
 4. **Faithful quirks kept:** the staging dir is created before the attacher lookup; Publish does
-   not assert capabilities and ignores `volume_mount_group`; `volume_condition` is always OK;
+   not assert capabilities and ignores `volume_mount_group`;
    block stats look at `<volume_path>/block_device` even when `volume_path` itself is the bind;
    Expand maps any exit code 1 from `findmnt`/`realpath`/`lsblk` to `NOT_FOUND` and swallows other
    lookup errors; missing `volume_context` values interpolate as `undefined`.
@@ -94,6 +94,12 @@ resolution), `flags.go` (stage flag assembly), `retry.go`, `attacher.go` + `atta
    `docs/compatibility.md`): `smb` with a block capability stages like `nfs` instead of a
    `TypeError`; a capability with no access type is treated as mount with no flags; a non-string
    `node.mount.mount_flags` is `INTERNAL` `node.mount.mount_flags: want a string`.
+   **No `volume_condition`.** Upstream adds `{abnormal: false, message: "OK"}` to
+   `NodeGetVolumeStats` for CSI ≥ 1.3.0 when `VOLUME_CONDITION` is advertised. The pinned CSI spec
+   v1.14.0 defines neither `VolumeCondition` nor `VOLUME_CONDITION` (and `base` rejects that name
+   in the config), so the port never sets the field. *Rejected:* a hand-rolled proto extension
+   (breaks wire compatibility with `csi.v1`). This needs an Intentional differences row in
+   `docs/compatibility.md`.
 6. **Derived volume context fallback (Tarn addition).** Only for an empty Stage/Publish
    `volume_context`, and only when `Base.VolumeContextDriver()` is non-empty, so the upstream
    message `unknown/unsupported node_attach_driver: undefined` is unchanged otherwise.
