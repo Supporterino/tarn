@@ -1,3 +1,0 @@
-kind: Added
-body: "Tarn now runs zfs and zpool the way democratic-csi does, including sudo and chroot, and copies snapshots with zfs send | zfs receive without going through a shell."
-time: 2026-12-16T12:49:22.000000+00:00
