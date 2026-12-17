@@ -1,0 +1,8 @@
+<!-- loomwright:questions:start -->
+## Clarifications
+
+### design: Last-user logout rule: is 'skip logout while another LUN of the session (or its dm device) is mounted' acceptable, given it does not see block-access volumes on a shared target? Or do you want block-mode protection too, or upstream's unconditional logout?
+
+**Answer:** Block-mode protection too. Skip the logout (and the node DB delete) while any other SCSI disk of the same session is in use, where in use means any of: (a) mounted, by its own path or by a dm device whose slaves include it (/sys/block/<dm>/slaves); (b) bind-mounted as a block volume, i.e. a mount-table entry whose source is that device or whose findmnt SOURCE ends in "[/<dev>]" (devtmpfs/udev bind of /dev/<dev>, which is how block staging looks); (c) held by a device-mapper holder (/sys/block/<dev>/holders not empty) other than the dm device of the volume being unstaged. When a sibling is in use, log at info "skipping iscsi logout, session <target> <portal> still in use by <dev>" and still remove the staging path. When no sibling is in use, log out and delete the node DB entry exactly as upstream (30 s retry loops, 2 s sleep). With one LUN per target, which is what every upstream driver creates, the behaviour is identical to upstream. Record the rule as an Intentional differences row in docs/compatibility.md (upstream logs out unconditionally and breaks other LUNs of a shared target, e.g. node-manual) and add attacher tests for: sibling filesystem mount, sibling block bind mount, sibling via multipath dm, and no sibling (upstream logout path).
+
+<!-- loomwright:questions:end -->
