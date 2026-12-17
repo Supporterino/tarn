@@ -34,6 +34,35 @@ func retry(ctx context.Context, attempts int, minAttempt time.Duration, fn func(
 	}
 }
 
+// retryDelay calls fn up to attempts times (at least once) until it succeeds, waiting delay after
+// each failure except the last. The last error is returned unchanged; a cancelled ctx during a
+// wait returns fmt.Errorf("retry: %w", ctx.Err()).
+//
+// Ported from src/utils/general.js retry (plain retriesDelay, no condition).
+func retryDelay(ctx context.Context, attempts int, delay time.Duration, fn func() error) error {
+	for try := 1; ; try++ {
+		err := fn()
+		if err == nil || try >= attempts {
+			return err
+		}
+		if err := sleepCtx(ctx, delay); err != nil {
+			return fmt.Errorf("retry: %w", err)
+		}
+	}
+}
+
+// sleepCtx waits d, or returns ctx.Err() when ctx ends first.
+func sleepCtx(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 // stderrContains reports whether err is a command failure whose stderr contains sub.
 func stderrContains(err error, sub string) bool {
 	var ee *command.ExitError

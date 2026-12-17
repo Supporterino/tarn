@@ -3,6 +3,7 @@ package node
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -128,4 +129,64 @@ func TestStderrContainsAndIsTimeout(t *testing.T) {
 	if !isTimeout(to) || isTimeout(errBusy) || isTimeout(nil) {
 		t.Error("isTimeout() must match only command.ErrTimeout")
 	}
+}
+
+func TestRetryDelay(t *testing.T) { // scenario: Plain delay retry
+	t.Run("success on the third try", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			var at []time.Time
+			err := retryDelay(context.Background(), 5, 2*time.Second, func() error {
+				at = append(at, time.Now())
+				if len(at) < 3 {
+					return errors.New("transient")
+				}
+				return nil
+			})
+			if err != nil || len(at) != 3 {
+				t.Fatalf("retryDelay() = %v after %d calls, want nil after 3", err, len(at))
+			}
+			for i := 1; i < len(at); i++ {
+				if d := at[i].Sub(at[i-1]); d != 2*time.Second {
+					t.Errorf("retryDelay() call %d came %v after the previous one, want 2s", i+1, d)
+				}
+			}
+		})
+	})
+	t.Run("all attempts fail", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+			calls := 0
+			var last error
+			err := retryDelay(context.Background(), 4, 2*time.Second, func() error {
+				calls++
+				last = fmt.Errorf("failure %d", calls)
+				return last
+			})
+			if !errors.Is(err, last) || calls != 4 {
+				t.Errorf("retryDelay() = %v after %d calls, want the last error after 4", err, calls)
+			}
+			if d := time.Since(start); d != 6*time.Second {
+				t.Errorf("retryDelay() took %v, want 6s", d)
+			}
+		})
+	})
+	t.Run("cancelled during the wait", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			time.AfterFunc(time.Second, cancel)
+			calls := 0
+			err := retryDelay(ctx, 5, 2*time.Second, func() error { calls++; return errors.New("transient") })
+			if !errors.Is(err, context.Canceled) || calls != 1 {
+				t.Errorf("retryDelay() = %v after %d calls, want context.Canceled after 1", err, calls)
+			}
+		})
+	})
+	t.Run("zero attempts runs once", func(t *testing.T) {
+		calls := 0
+		want := errors.New("boom")
+		if err := retryDelay(context.Background(), 0, time.Second, func() error { calls++; return want }); !errors.Is(err, want) || calls != 1 {
+			t.Errorf("retryDelay(attempts=0) = %v after %d calls, want the error after 1", err, calls)
+		}
+	})
 }
